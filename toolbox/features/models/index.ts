@@ -1,0 +1,82 @@
+import type { Feature, FeatureContext } from '../../core/feature.ts';
+import { temporaryChat } from '../../site/input/controls.ts';
+import { inTextChat } from '../../site/models.ts';
+import { nativeController } from '../../site/models/controller.ts';
+import {
+  chooseLevel,
+  nativeLevels,
+  sameSelection,
+  steppedLevel,
+  steps,
+  type ModelSelection,
+} from '../../site/models/levels.ts';
+import { isNativeModelControl, watchModelSurface } from '../../site/models/watch.ts';
+import { newChatDefault, saveCurrentAsDefault, useSiteDefault } from './default-level.ts';
+import { modelFields, registerModelKeys, type ShortcutAction } from './keys.ts';
+
+function start(ctx: FeatureContext): void {
+  const { doc, signal } = ctx;
+  const fresh = newChatDefault(ctx);
+  // 连续按键时，较早一次的确认可能更晚返回，只有最后一次可以提示结果。
+  let latest = 0;
+
+  function choose(level: ModelSelection, label: string): void {
+    const own = ++latest;
+    fresh.yield();
+    void chooseLevel(doc, level, signal).then((ok) => {
+      if (signal.aborted || own !== latest) return;
+      ctx.notify(ok ? label : '官网没有切换到 ' + label + '，请在模型菜单里选择');
+      ctx.diagnose('模型切换', ok, (ok ? '官网已确认 ' : '官网没有确认 ') + label);
+    });
+  }
+
+  registerModelKeys(ctx, (action: ShortcutAction) => {
+    const state = inTextChat(doc) ? nativeController(doc) : null;
+    if (!state || state.blocked) return false;
+    const temporary = temporaryChat(doc);
+    if ('pick' in action) {
+      const { pick } = action;
+      if (state.unavailableHere(pick.model)) ctx.notify('官网在这个项目里不提供 ' + action.label);
+      // 临时对话的菜单里根本没有新模型，不能再让用户去菜单里找。
+      else if (temporary && !nativeLevels(state).some((row) => sameSelection(row, pick)))
+        ctx.notify('官网的临时对话不提供 ' + action.label + '，可以用升降档快捷键换档');
+      else choose(pick, action.label);
+      return true;
+    }
+    const next = steppedLevel(state, action.step, temporary);
+    if (next) choose(next, next.label);
+    else if ((!temporary && !state.selected.thinkingEffort) || !steps(state, temporary).length)
+      ctx.notify('当前模型没有可调的档位，请从模型菜单选');
+    else ctx.notify(action.step > 0 ? '已经是最高档，Pro 请从模型菜单选' : '已经是最低档');
+    return true;
+  });
+
+  // 用户直接操作官网菜单或滑块，同样表示这段新对话由用户决定档位。
+  for (const type of ['pointerdown', 'keydown'])
+    doc.addEventListener(
+      type,
+      (event) => {
+        if (event.isTrusted && isNativeModelControl(doc, event.target)) fresh.yield();
+      },
+      { capture: true, signal },
+    );
+  watchModelSurface(
+    doc,
+    signal,
+    () => fresh.apply(),
+    () => fresh.restart(),
+  );
+}
+
+const models: Feature = {
+  id: 'models',
+  name: '模型快捷键与默认档位',
+  description: '新对话默认使用 6.3 Astra Light 加 Fast。快捷键升降档或直接选档，不会误入 Pro。',
+  fields: modelFields,
+  actions: [
+    { id: 'models.save-default', label: '把当前档位设为新对话默认', run: saveCurrentAsDefault },
+    { id: 'models.site-default', label: '新对话使用官网默认档位', run: useSiteDefault },
+  ],
+  start,
+};
+export default models;

@@ -1,0 +1,35 @@
+{
+  "name": "chatgpt-toolbox",
+  "version": "5.0.1",
+  "private": true,
+  "type": "module",
+  "description": "ChatGPT 网页增强工具箱（Tampermonkey 用户脚本）",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm --prefix toolbox run dev",
+    "release": "npm --prefix toolbox run release && node toolbox/build/export-release.ts",
+    "loader": "node toolbox/build/loader.ts --repository",
+    "typecheck": "npm --prefix toolbox run typecheck",
+    "lint": "npm --prefix toolbox run lint",
+    "arch": "npm --prefix toolbox run arch",
+    "format": "npm --prefix toolbox run format",
+    "format:check": "npm --prefix toolbox run format:check",
+    "test": "npm --prefix toolbox run test",
+    "check": "npm --prefix toolbox run check",
+    "build": "npm --prefix toolbox run build",
+    "smoke": "npm --prefix toolbox run smoke"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "eslint": "10.15.0",
+    "happy-dom": "21.0.4",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.2"
+  }
+}

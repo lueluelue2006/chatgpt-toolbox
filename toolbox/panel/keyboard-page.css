@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  color: var(--text-primary, CanvasText);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  margin: 20px 0;
+}
+h2 {
+  font-size: 17px;
+  margin: 0 0 5px;
+}
+h3,
+summary {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 15px 0 6px;
+}
+p,
+.key-status {
+  color: var(--text-secondary, GrayText);
+  font-size: 12px;
+}
+.key-row {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+  padding: 9px 0;
+}
+.key-title,
+.key-controls,
+.prompt-edit {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.key-title {
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.key-title strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  color: inherit;
+  background: transparent;
+  font: 11px/1.35 system-ui;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+button:hover,
+button:focus-visible {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.keycap {
+  font-size: 13px;
+  font-weight: 550;
+}
+button[role='switch'] {
+  border-radius: 20px;
+  font-size: 11px;
+}
+button[aria-checked='true'] {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.prompt-edit textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid GrayText;
+  border-radius: 6px;
+  padding: 6px;
+}

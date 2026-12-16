@@ -1,0 +1,196 @@
+/* 高度为 0，完全不参与官网布局。细条画在输入框下方官网自带的留白里。 */
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 0;
+  color-scheme: inherit;
+  color: var(--text-secondary, color-mix(in srgb, CanvasText 65%, transparent));
+  font:
+    12px/1 system-ui,
+    sans-serif;
+  --line: color-mix(in srgb, currentColor 18%, transparent);
+  --inset: var(--thread-composer-bottom-inset, 24px);
+}
+[hidden] {
+  display: none !important;
+}
+header {
+  position: absolute;
+  inset: calc((var(--inset) - 20px) / 2) auto auto 12px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* 右端留给响应计时的一行读数。 */
+  max-width: max(11rem, calc(100% - 19rem));
+  height: 20px;
+}
+button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:hover:enabled {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--text-primary, CanvasText);
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--text-primary, CanvasText);
+  outline-offset: -2px;
+}
+svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.toggle {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 3px 6px;
+}
+strong {
+  color: var(--text-primary, CanvasText);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.toggle span {
+  overflow: hidden;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+}
+.toggle span:first-of-type {
+  flex: 0 1 auto;
+  min-width: 2em;
+}
+.toggle span:empty {
+  display: none;
+}
+[role='status'] {
+  flex: 0 2 auto;
+}
+[role='status']:not(:empty)::before {
+  content: '· ';
+}
+.attention {
+  color: light-dark(#975309, #f7bc76);
+}
+
+/* 只有用户点开才出现的列表。 */
+section {
+  position: absolute;
+  inset: auto 0 calc(var(--composer-height, 52px) + 8px);
+  /* 高于官网同一区域里的“回到底部”按钮。 */
+  z-index: 50;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg-elevated-primary, var(--bg-primary, Canvas));
+  box-shadow: 0 8px 28px rgb(0 0 0 / 14%);
+  color: var(--text-primary, CanvasText);
+  font-size: 13px;
+}
+/* 每行高 30px。放不下时停在半行处，最后一行只露一半，一看就知道下面还有。 */
+ol {
+  max-height: calc(round(down, min(50dvh, 24rem), 30px) - 15px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  counter-reset: row;
+}
+li {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 12px;
+  counter-increment: row;
+}
+li:hover {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+li::before {
+  content: counter(row);
+  flex: none;
+  width: 26px;
+  color: var(--text-secondary, GrayText);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+  text-align: center;
+}
+li > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+section button {
+  height: 26px;
+  min-width: 26px;
+  border-radius: 8px;
+  color: var(--text-secondary, GrayText);
+}
+section button:disabled {
+  opacity: 0.35;
+}
+section svg {
+  width: 15px;
+  height: 15px;
+}
+li button[aria-label='移除']:hover {
+  color: light-dark(#ab3025, #ff998e);
+}
+li.editing {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+textarea {
+  flex: 1 1 80%;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 4.5em;
+  max-height: 24dvh;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  field-sizing: content;
+}
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 2px 6px;
+  color: var(--text-secondary, GrayText);
+  font-size: 12px;
+}

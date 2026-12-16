@@ -1,0 +1,41 @@
+/* 跟在回复操作栏下面，字号和颜色与操作栏的时间一致。 */
+[data-cgt-image-prompts] {
+  max-width: 100%;
+  margin: 2px 0 8px;
+  color: var(--text-secondary, GrayText);
+  font-size: 13px;
+  line-height: 20px;
+}
+[data-cgt-image-prompts] summary {
+  width: fit-content;
+  cursor: pointer;
+}
+[data-cgt-image-prompts] summary:hover {
+  color: var(--text-primary, CanvasText);
+}
+[data-cgt-image-prompts] section {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+[data-cgt-image-prompts] p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-primary, CanvasText);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+[data-cgt-image-prompts] button {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+[data-cgt-image-prompts] button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}

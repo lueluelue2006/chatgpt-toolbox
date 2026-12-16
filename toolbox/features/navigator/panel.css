@@ -1,0 +1,303 @@
+:host {
+  color-scheme: inherit;
+  --bg: var(--cgt-surface);
+  --ink: var(--cgt-ink);
+  --muted: var(--cgt-muted);
+  --line: var(--cgt-line);
+  --accent: var(--cgt-accent);
+  --shadow: 0 1px 3px light-dark(rgb(12 45 52 / 8%), rgb(0 0 0 / 30%));
+  color: var(--ink);
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+button {
+  cursor: pointer;
+  padding: 2px 5px;
+}
+button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.nav-handle,
+.nav-box {
+  position: fixed;
+  z-index: 31;
+  top: var(--nav-y, 64px);
+}
+.nav-handle {
+  left: calc(var(--nav-x, 100vw - 194px) + var(--nav-w, 168px) + 4px);
+  display: flex;
+  gap: 3px;
+  align-items: start;
+}
+.nav-handle > button:not(.dock) {
+  position: absolute;
+  right: 27px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 20px;
+  height: 112px;
+  padding: 5px 3px 7px;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--bg));
+  border-radius: 7px;
+  color: var(--accent);
+  font: 18px/1 system-ui;
+}
+.dock[aria-expanded='true'] {
+  height: var(--nav-h, 356px);
+}
+.dock-map {
+  width: 9px;
+  flex: 1;
+  background: repeating-linear-gradient(
+    to bottom,
+    currentColor 0 1px,
+    transparent 1px calc(100% / var(--intervals, 7))
+  );
+  border-bottom: 1px solid currentColor;
+  opacity: 0.72;
+}
+.nav-box {
+  left: var(--nav-x);
+  width: var(--nav-w, 168px);
+  height: var(--nav-h, 356px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+header,
+nav,
+.tools,
+.entry-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 3px;
+}
+header {
+  padding: 4px 8px;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+header h2 {
+  flex: 1;
+  min-width: 10px;
+  margin: 0;
+  font: 600 11px/1.3 system-ui;
+  overflow: hidden;
+  white-space: nowrap;
+}
+header button {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+}
+header svg,
+footer svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+nav button {
+  flex: 1;
+  border: 1px solid transparent;
+  font-size: 11px;
+  padding: 3px 5px;
+  height: 26px;
+  background: transparent;
+}
+nav button[aria-pressed='true'] {
+  background: var(--cgt-tint);
+  color: var(--cgt-on-tint);
+  font-weight: 650;
+}
+.tools {
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.tools:empty {
+  display: none;
+}
+.tools button,
+.tools select {
+  min-width: 0;
+  max-width: 100%;
+}
+.entry-filters input {
+  width: 100%;
+  min-width: 0;
+}
+.nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.nav-space {
+  position: relative;
+}
+.nav-row {
+  --mark: var(--muted);
+  --paper: var(--bg);
+  --row-ink: var(--ink);
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  height: 25px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--row-ink);
+  box-shadow: var(--shadow);
+}
+.nav-row[data-role='user'] {
+  /* 和自己的消息气泡同色，回答保持中性，扫一眼就能分出是谁说的。 */
+  --mark: var(--accent);
+  --paper: var(--cgt-tint);
+  --row-ink: var(--cgt-on-tint);
+  border-color: transparent;
+}
+.nav-row.current {
+  background: var(--cgt-tint-strong);
+  color: var(--cgt-on-tint);
+  font-weight: 650;
+  box-shadow:
+    inset 3px 0 var(--cgt-action),
+    var(--shadow);
+  border-color: transparent;
+}
+.nav-row.group {
+  padding: 2px 6px;
+  font-weight: 650;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  padding: 2px 2px 2px 8px;
+  text-align: start;
+  border: 0;
+  background: transparent;
+}
+.entry small {
+  color: var(--mark);
+  font-size: 11px;
+  font-weight: 650;
+}
+.nav-row.current .entry small {
+  color: inherit;
+}
+.nav-row button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.nav-row button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -2px;
+}
+.entry span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.remove {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+footer {
+  display: flex;
+  gap: 3px;
+}
+footer button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 27px;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.empty {
+  color: var(--muted);
+  font-size: 11px;
+  background: var(--bg);
+}
+.resize-grip,
+.resize-corner {
+  position: absolute;
+  left: -5px;
+  width: 9px;
+  touch-action: none;
+}
+.resize-grip {
+  top: 0;
+  bottom: 10px;
+  cursor: ew-resize;
+}
+.resize-corner {
+  bottom: -3px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+.pin {
+  position: fixed;
+  z-index: 30;
+  min-width: 21px;
+  padding: 2px 4px;
+  font-size: 11px;
+}

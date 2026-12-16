@@ -1,0 +1,38 @@
+{
+  "name": "gptweb-toolbox",
+  "version": "5.0.1",
+  "private": true,
+  "type": "module",
+  "description": "ChatGPT 网页工具箱及 X 公开图片拖放支持",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node build/bundle.ts dev",
+    "loader": "node build/loader.ts",
+    "build": "node build/bundle.ts",
+    "release": "npm run check && node build/bundle.ts release && node build/smoke.ts release",
+    "typecheck": "tsc --project tsconfig.json",
+    "arch": "node build/architecture.ts",
+    "lint": "eslint --config build/lint.mjs .",
+    "test": "node --import ./build/css-hook.ts --test --test-concurrency=1",
+    "smoke": "node build/smoke.ts",
+    "format": "prettier --ignore-path .gitignore --write .",
+    "format:check": "prettier --ignore-path .gitignore --check .",
+    "check": "npm run arch && npm run typecheck && npm run lint && npm run format:check && npm test && npm run dev && node build/smoke.ts dev"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 100,
+    "trailingComma": "all"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@typescript-eslint/parser": "8.72.2",
+    "esbuild": "0.28.2",
+    "eslint": "10.15.0",
+    "happy-dom": "21.0.4",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3"
+  }
+}

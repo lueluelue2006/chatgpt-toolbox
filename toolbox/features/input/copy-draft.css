@@ -1,0 +1,40 @@
+/* 复制自己的消息后短暂出现在右上角，标题栏下面、目录左边。放在输入框上方会挡住正在读的回答。 */
+:host {
+  position: fixed;
+  z-index: 40;
+  color-scheme: inherit;
+}
+button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px 0 11px;
+  border: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+  border-radius: 17px;
+  background: light-dark(#fff, #2f2f2f);
+  color: light-dark(#0d0d0d, #ececec);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
+  font:
+    13px/1 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:hover {
+  background: light-dark(#f4f4f4, #3a3a3a);
+}
+button:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+svg {
+  color: var(--cgt-accent);
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

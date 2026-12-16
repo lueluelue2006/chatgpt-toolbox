@@ -1,0 +1,31 @@
+/* 浮在图片右上角。官网的生成图在下方两角已有 Edit 和分享，右上角是空的。 */
+:host {
+  position: fixed;
+  z-index: 40;
+}
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: rgb(0 0 0 / 50%);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+button:hover {
+  background: rgb(0 0 0 / 68%);
+}
+svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
