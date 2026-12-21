@@ -1,0 +1,45 @@
+/* 和队列细条共用输入框下方的留白：队列靠左，计时靠右，都不占布局高度。
+ * 留白由 site/reading-style.ts 收窄。 */
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 0;
+  container-type: inline-size;
+  color-scheme: inherit;
+  color: var(--text-secondary, GrayText);
+  font:
+    11px/14px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+[hidden] {
+  display: none !important;
+}
+output {
+  position: absolute;
+  inset: 0 14px auto auto;
+  display: flex;
+  gap: 9px;
+  white-space: nowrap;
+  cursor: default;
+}
+.name {
+  margin-inline-end: 3px;
+  opacity: 0.75;
+}
+.total b {
+  color: var(--cgt-accent);
+}
+b {
+  font-weight: 550;
+}
+.waiting {
+  color: light-dark(#975309, #f7bc76);
+}
+/* 窗口很窄时只留总计，完整读数在悬停提示里。 */
+@container (max-width: 440px) {
+  .phase {
+    display: none;
+  }
+}

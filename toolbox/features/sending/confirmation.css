@@ -1,0 +1,61 @@
+dialog[data-cgt-pro-confirm] {
+  color-scheme: inherit;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  margin: auto;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 20px;
+  background: var(--bg-primary, Canvas);
+  color: var(--text-primary, CanvasText);
+  padding: 26px;
+  box-shadow: 0 18px 64px #0003;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+dialog[data-cgt-pro-confirm]::backdrop {
+  background: #0006;
+}
+dialog[data-cgt-pro-confirm] h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+dialog[data-cgt-pro-confirm] p {
+  margin: 0 0 11px;
+}
+dialog[data-cgt-pro-confirm] .note {
+  color: var(--text-secondary, GrayText);
+  font-size: 13px;
+}
+dialog[data-cgt-pro-confirm] footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+dialog[data-cgt-pro-confirm] button {
+  cursor: pointer;
+  background: var(--bg-primary, Canvas);
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 10px;
+}
+dialog[data-cgt-pro-confirm] button[data-confirm] {
+  background: var(--cgt-accent);
+  color: var(--cgt-on-action);
+  border-color: var(--cgt-accent);
+}
+dialog[data-cgt-pro-confirm] button[data-final] {
+  background: #b91c1c;
+  color: white;
+  border-color: #b91c1c;
+}

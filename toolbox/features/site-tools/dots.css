@@ -1,0 +1,24 @@
+/* 官网把头像放在一个占满宽度、内容居中的行里。改为靠左，弹窗仍由官网跟着头像定位。 */
+div:has(> div > [data-cgt-dot-dock]) {
+  justify-content: flex-start !important;
+}
+div:has(> [data-cgt-dot-dock='corner']) {
+  margin: -2px 0 0 -8px;
+  transform: scale(0.58);
+  transform-origin: 0 0;
+}
+[data-cgt-dot-busy] {
+  background: color-mix(in srgb, var(--cgt-accent) 17%, transparent) !important;
+  outline: 1px solid color-mix(in srgb, var(--cgt-accent) 58%, transparent);
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-cgt-dot-busy] :is(img, svg):first-child {
+    animation: cgt-dot-pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes cgt-dot-pulse {
+    50% {
+      opacity: 0.67;
+    }
+  }
+}

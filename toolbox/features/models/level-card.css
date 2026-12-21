@@ -1,0 +1,70 @@
+/* 换档后挨着输入框的提示卡片。 */
+:host {
+  all: initial;
+  color-scheme: inherit;
+}
+[role='status'] {
+  position: fixed;
+  z-index: 2147483646;
+  box-sizing: border-box;
+  min-width: 180px;
+  max-width: min(24rem, calc(100vw - 24px));
+  padding: 13px 28px 15px;
+  border-radius: 20px;
+  /* 白色那一档靠描边和阴影与白页面分开。 */
+  background: var(--rank);
+  color: var(--cgt-on-rank);
+  border: 1.5px solid rgb(0 0 0 / 12%);
+  box-shadow: 0 14px 44px rgb(0 0 0 / 22%);
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    'PingFang SC',
+    sans-serif;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 160ms ease-out,
+    visibility 0s 160ms;
+}
+[role='status'].on {
+  opacity: 1;
+  visibility: visible;
+  /* 出现时不做淡入：按下去就要看见。 */
+  transition: none;
+}
+small,
+strong,
+span {
+  display: block;
+}
+small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  opacity: 0.7;
+}
+strong {
+  font-size: 28px;
+  font-weight: 680;
+  line-height: 36px;
+  letter-spacing: -0.02em;
+}
+span {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  opacity: 0.85;
+}
+:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [role='status'] {
+    transition: none;
+  }
+}

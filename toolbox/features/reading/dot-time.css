@@ -1,0 +1,19 @@
+/* 写在气泡外侧的右下角，贴着底边：不盖住正文，也不改变气泡大小。悬停时官网的按钮在它上方。 */
+[data-cgt-dot-time]::after {
+  content: attr(data-cgt-dot-time);
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + 8px);
+  color: var(--cgt-accent);
+  font:
+    550 11px/12px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* 自己的气泡靠右，表情的用时写在左下角。 */
+.self [data-cgt-dot-time]::after {
+  left: auto;
+  right: calc(100% + 8px);
+}

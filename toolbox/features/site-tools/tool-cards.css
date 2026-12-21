@@ -1,0 +1,4 @@
+[data-gptweb-tool-card] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--gptweb-card-height);
+}

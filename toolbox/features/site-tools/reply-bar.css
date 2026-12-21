@@ -1,0 +1,27 @@
+/* 只留复制和“…”。按名称逐个隐藏，来源、版本切换等其他按钮不受影响。 */
+.turn-action-controls
+  [data-markdown-copy='exclude']
+  > button:is(
+    [aria-label='Feedback'],
+    [aria-label='Good response'],
+    [aria-label='Bad response'],
+    [aria-label='Like this image'],
+    [aria-label='Dislike this image'],
+    [aria-label='Read aloud'],
+    [aria-label='Share'],
+    [aria-label='反馈'],
+    [aria-label='朗读'],
+    [aria-label='分享']
+  ) {
+  display: none !important;
+}
+/* 用伪元素显示时间，不向官网的按钮排插入节点，选中和复制正文时也不会带上它。 */
+[data-cgt-reply-time]::after {
+  content: attr(data-cgt-reply-time);
+  margin-inline-start: 6px;
+  color: var(--text-secondary, GrayText);
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
