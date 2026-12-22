@@ -252,9 +252,9 @@ export const EN = {
   自己消息的选区换色: 'Selection color in your messages',
   '在自己发送的内容中选中文字时用不透明的浅蓝底，Dot 里也一样。':
     'Uses solid light blue when you select text in your own messages, including in Dot.',
-  隐藏输入框底部提示: 'Hide the note below the message box',
-  '收起“ChatGPT can make mistakes”整行及其占用的高度。':
-    'Removes the “ChatGPT can make mistakes” line and the space it takes up.',
+  '隐藏“可能会出错”提示': 'Hide the “can make mistakes” note',
+  '收起输入框底部和回复下面的“ChatGPT can make mistakes”，不留空行。':
+    'Removes “ChatGPT can make mistakes” below the message box and below replies, without leaving a gap.',
   对话正文字体: 'Chat font',
   '和 ChatGPT 对话的消息正文、输入框使用 OpenAI Sans，网站其余界面不变。公式另有开关。':
     'Uses OpenAI Sans for messages and the message box. The rest of the site is unchanged. Formulas have their own switch.',

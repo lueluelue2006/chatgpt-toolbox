@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChatGPT 工具箱
 // @namespace    local.gptweb.toolbox.rewrite
-// @version      5.1.0
+// @version      5.1.1
 // @description  ChatGPT 网页工具箱，支持从 X 拖入公开图片。
 // @description:en  Message queue, model shortcuts, reading lock and more for ChatGPT.
 // @match        https://chatgpt.com/*
@@ -233,8 +233,8 @@
     "浅色主题里自己的消息用淡粉色。输入框的语音、发送和停止按钮浅色用紫色，深色用绿色。Dot 保留它自己的颜色。": "Your messages are light pink in the light theme. The voice, send and stop buttons are purple in the light theme and green in the dark theme. Dot keeps its own colors.",
     自己消息的选区换色: "Selection color in your messages",
     "在自己发送的内容中选中文字时用不透明的浅蓝底，Dot 里也一样。": "Uses solid light blue when you select text in your own messages, including in Dot.",
-    隐藏输入框底部提示: "Hide the note below the message box",
-    "收起“ChatGPT can make mistakes”整行及其占用的高度。": "Removes the “ChatGPT can make mistakes” line and the space it takes up.",
+    "隐藏“可能会出错”提示": "Hide the “can make mistakes” note",
+    "收起输入框底部和回复下面的“ChatGPT can make mistakes”，不留空行。": "Removes “ChatGPT can make mistakes” below the message box and below replies, without leaving a gap.",
     对话正文字体: "Chat font",
     "和 ChatGPT 对话的消息正文、输入框使用 OpenAI Sans，网站其余界面不变。公式另有开关。": "Uses OpenAI Sans for messages and the message box. The rest of the site is unchanged. Formulas have their own switch.",
     公式手写体: "Handwritten formulas",
@@ -2203,7 +2203,7 @@
       changed,
       announce: (text) => announce(text)
     });
-    const version = true ? "5.1.0" : tr("开发");
+    const version = true ? "5.1.1" : tr("开发");
     const subscribe = (fn) => {
       listeners.add(fn);
       return () => {
@@ -8041,8 +8041,8 @@
     --color-text-composer-primary:var(--cgt-on-action);
   }
 }`;
-  var hideComposerDisclaimer = `
-[data-markdown-copy="exclude"][class*="--thread-composer-disclaimer-visibility"] {
+  var hideDisclaimer = `
+:is([class*="--thread-composer-disclaimer-visibility"], .w-fit.text-pretty.text-codex-description)[data-markdown-copy="exclude"] {
   display:none !important;
 }`;
   var compactComposerInset = `:root{--thread-composer-bottom-inset:16px}`;
@@ -8088,10 +8088,10 @@
   };
   var composerDisclaimer = {
     id: "hide-composer-disclaimer",
-    name: tr("隐藏输入框底部提示"),
-    description: tr("收起“ChatGPT can make mistakes”整行及其占用的高度。"),
+    name: tr("隐藏“可能会出错”提示"),
+    description: tr("收起输入框底部和回复下面的“ChatGPT can make mistakes”，不留空行。"),
     start(ctx) {
-      addStyle(ctx, hideComposerDisclaimer);
+      addStyle(ctx, hideDisclaimer);
     }
   };
   var proseFont = {
@@ -13493,15 +13493,15 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     if (win2.location.hostname !== "chatgpt.com" && win2.location.hostname !== "x.com") return;
     if (isDevelopmentTab(win2) !== false) return;
     if (win2.location.hostname === "x.com") {
-      if (win2.__chatgptToolboxImageSource === "5.1.0") return;
+      if (win2.__chatgptToolboxImageSource === "5.1.1") return;
       const stop = startImageSource(win2);
-      win2.__chatgptToolboxImageSource = "5.1.0";
+      win2.__chatgptToolboxImageSource = "5.1.1";
       win2.addEventListener("pagehide", (event) => {
         if (!event.persisted) stop();
       });
       return;
     }
-    if (win2.location.hostname !== "chatgpt.com" || win2.__chatgptToolbox?.version === "5.1.0")
+    if (win2.location.hostname !== "chatgpt.com" || win2.__chatgptToolbox?.version === "5.1.1")
       return;
     win2.__chatgptToolbox = startToolbox(win2, features2);
   }

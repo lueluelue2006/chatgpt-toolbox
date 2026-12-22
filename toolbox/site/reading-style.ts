@@ -52,10 +52,11 @@ export const sentColor = `
   }
 }`;
 
-/** 官网把提示文字放在单独的占位行，最小高度为 24px。只隐藏消费提示可见性变量的
- * 免复制行，保留同一页脚里的输入框和滚动按钮。识别与提示的语言无关。 */
-export const hideComposerDisclaimer = `
-[data-markdown-copy="exclude"][class*="--thread-composer-disclaimer-visibility"] {
+/** 官网按自己的开关把提示放在两处之一，识别都与语言无关：
+ * 输入框下方是单独的占位行，最小高度为 24px，只隐藏消费提示可见性变量的免复制行，保留同一页脚里的输入框和滚动按钮；
+ * 回复的操作栏旁边是一小段免复制说明，每隔几小时在刚发出的那轮出现一次，官网只在这里同时用到这三个类。 */
+export const hideDisclaimer = `
+:is([class*="--thread-composer-disclaimer-visibility"], .w-fit.text-pretty.text-codex-description)[data-markdown-copy="exclude"] {
   display:none !important;
 }`;
 

@@ -3,7 +3,7 @@ import type { Feature, FeatureContext } from '../../core/feature.ts';
 import {
   assistantEmphasis,
   chatFont,
-  hideComposerDisclaimer,
+  hideDisclaimer,
   sentColor,
   userSelection,
 } from '../../site/reading-style.ts';
@@ -46,10 +46,10 @@ export const selectionContrast: Feature = {
 
 export const composerDisclaimer: Feature = {
   id: 'hide-composer-disclaimer',
-  name: tr('隐藏输入框底部提示'),
-  description: tr('收起“ChatGPT can make mistakes”整行及其占用的高度。'),
+  name: tr('隐藏“可能会出错”提示'),
+  description: tr('收起输入框底部和回复下面的“ChatGPT can make mistakes”，不留空行。'),
   start(ctx) {
-    addStyle(ctx, hideComposerDisclaimer);
+    addStyle(ctx, hideDisclaimer);
   },
 };
 
