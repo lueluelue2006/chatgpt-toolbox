@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import {
   activePage,
   turns,
@@ -45,7 +46,7 @@ function describe(element: HTMLElement, turn: HTMLElement, role: NavMessage['rol
     aliases,
     turnId,
     element,
-    label: leadText(element) || (role === 'user' ? '用户消息' : '助手回复'),
+    label: leadText(element) || (role === 'user' ? tr('用户消息') : tr('助手回复')),
   };
 }
 

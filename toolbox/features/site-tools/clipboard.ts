@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { CODE_OR_EDITOR, LINKS } from '../../site/tools/messages.ts';
 import { cleanMessageText, cleanUrl } from './clean-urls.ts';
@@ -129,9 +130,9 @@ export function replace<T extends object, K extends keyof T>(
   const prior = Object.getOwnPropertyDescriptor(host, key);
   if (!Reflect.defineProperty(host, key, { configurable: true, writable: true, value: method })) {
     ctx.diagnose(
-      '消息复制与打开',
+      tr('消息复制与打开'),
       false,
-      '浏览器限制了 ' + String(key) + ' 的替换，普通链接仍按官网处理',
+      tr('浏览器限制了 {0} 的替换，普通链接仍按官网处理', String(key)),
     );
     return;
   }

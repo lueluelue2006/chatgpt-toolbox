@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { navigationDock, navigationHeader, navigationFooter } from './dock.ts';
 import { claimCorner } from '../../core/corner.ts';
 import type { FeatureContext } from '../../core/feature.ts';
@@ -55,14 +56,14 @@ export class NavigatorPanel {
       returnButton: this.returnButton,
     } = navigationDock(ctx.doc, () => (this.open ? this.hide() : this.show()), actions.back));
     this.box = this.el('section', 'nav-box');
-    this.box.setAttribute('aria-label', '对话导航');
+    this.box.setAttribute('aria-label', tr('对话导航'));
     this.box.hidden = true;
 
     const nav = this.el('nav');
-    nav.setAttribute('aria-label', '查看类别');
+    nav.setAttribute('aria-label', tr('查看类别'));
     for (const [id, name] of [
-      ['messages', '目录'],
-      ['pins', '图钉'],
+      ['messages', tr('目录')],
+      ['pins', tr('图钉')],
     ] as const) {
       const button = this.btn(name, () => this.select(id));
       this.tabs.set(id, button);
@@ -71,8 +72,8 @@ export class NavigatorPanel {
     const line = this.el('div', 'entry-filters');
     this.search = this.el('input');
     this.search.type = 'search';
-    this.search.placeholder = '筛选条目';
-    this.search.setAttribute('aria-label', '筛选条目');
+    this.search.placeholder = tr('筛选条目');
+    this.search.setAttribute('aria-label', tr('筛选条目'));
     this.search.oninput = () => {
       this.filters.query = this.search.value;
       this.actions.refresh();
@@ -183,14 +184,14 @@ export class NavigatorPanel {
     }
     this.toolsKey = key;
     const controls: HTMLElement[] = [];
-    this.reload.title = scanning ? '停止载入' : '载入完整目录';
+    this.reload.title = scanning ? tr('停止载入') : tr('载入完整目录');
     this.reload.setAttribute('aria-label', this.reload.title);
     if (section !== 'messages') {
       const scope = this.el('select');
-      scope.setAttribute('aria-label', '会话范围');
+      scope.setAttribute('aria-label', tr('会话范围'));
       for (const [value, text] of [
-        ['local', '本对话'],
-        ['all', '全部对话'],
+        ['local', tr('本对话')],
+        ['all', tr('全部对话')],
       ] as const) {
         const opt = this.el('option');
         opt.value = value;
@@ -205,7 +206,7 @@ export class NavigatorPanel {
       controls.push(scope);
     }
     if (section === 'pins') {
-      const pin = this.btn('钉住阅读位置', this.actions.pin);
+      const pin = this.btn(tr('钉住阅读位置'), this.actions.pin);
       pin.disabled = !saved;
       controls.push(pin);
     }

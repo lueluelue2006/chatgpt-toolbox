@@ -30,6 +30,7 @@ export function header(variant: Variant, requireFile?: URL): string {
     '// @namespace    local.gptweb.toolbox.rewrite',
     `// @version      ${version}`,
     '// @description  ChatGPT 网页工具箱，支持从 X 拖入公开图片。',
+    '// @description:en  Message queue, model shortcuts, reading lock and more for ChatGPT.',
     '// @match        https://chatgpt.com/*',
     '// @match        https://x.com/*',
     '// @match        https://www.youtube.com/embed/*',

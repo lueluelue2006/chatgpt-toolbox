@@ -107,8 +107,12 @@ legend {
   font-size: 15px;
   font-weight: 650;
 }
-header > button {
+header > select {
   margin-left: auto;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
 }
 .version,
 .description,

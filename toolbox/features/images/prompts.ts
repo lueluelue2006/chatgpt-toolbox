@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { TURN_SELECTOR, turns } from '../../site/page.ts';
 import { cachedPrompts, photoFile } from '../../site/images/prompt-source.ts';
@@ -14,7 +15,7 @@ function promptNote(ctx: FeatureContext, prompts: readonly string[]): HTMLDetail
   // 官网复制整条回复时会跳过带这个标记的内容。
   note.setAttribute('data-markdown-copy', 'exclude');
   const summary = doc.createElement('summary');
-  summary.textContent = '生图提示词';
+  summary.textContent = tr('生图提示词');
   note.append(summary);
   for (const prompt of prompts) {
     const section = doc.createElement('section');
@@ -22,15 +23,15 @@ function promptNote(ctx: FeatureContext, prompts: readonly string[]): HTMLDetail
     text.textContent = prompt;
     const copy = doc.createElement('button');
     copy.type = 'button';
-    copy.textContent = '复制';
+    copy.textContent = tr('复制');
     copy.onclick = async () => {
       try {
         await ctx.win.navigator.clipboard.writeText(prompt);
-        copy.textContent = '已复制';
+        copy.textContent = tr('已复制');
       } catch {
-        copy.textContent = '复制失败';
+        copy.textContent = tr('复制失败');
       }
-      ctx.win.setTimeout(() => (copy.textContent = '复制'), 1500);
+      ctx.win.setTimeout(() => (copy.textContent = tr('复制')), 1500);
     };
     section.append(text, copy);
     note.append(section);
@@ -41,8 +42,8 @@ function promptNote(ctx: FeatureContext, prompts: readonly string[]): HTMLDetail
 /** 图片载入时才查一次，流式文字不触发任何检查。提示词只留在本页内存里。 */
 export const promptFeature: Feature = {
   id: 'image-prompt',
-  name: '生图提示词',
-  description: '生成的图片下面可以展开官网实际使用的提示词，并能复制。',
+  name: tr('生图提示词'),
+  description: tr('生成的图片下面可以展开官网实际使用的提示词，并能复制。'),
   start(ctx) {
     const { doc } = ctx;
     const known = new Map<string, string>();
@@ -67,10 +68,10 @@ export const promptFeature: Feature = {
       shown.set(turn, key);
       if (old) old.replaceWith(note);
       else turn.append(note);
-      ctx.diagnose('images.prompt', true, '已从官网的对话数据里取到提示词。');
+      ctx.diagnose('images.prompt', true, tr('已从官网的对话数据里取到提示词。'));
     }
 
-    ctx.diagnose('images.prompt', null, '打开含有生成图片的对话后可检验。');
+    ctx.diagnose('images.prompt', null, tr('打开含有生成图片的对话后可检验。'));
     doc.addEventListener(
       'load',
       (event) => {

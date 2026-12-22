@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { icon } from '../../core/icon.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { composer, editor } from '../../site/page.ts';
@@ -45,7 +46,7 @@ export class QueuePanel {
     this.win = ctx.win;
     this.controls = controls;
     this.host = this.doc.createElement('aside');
-    this.host.setAttribute('aria-label', '消息队列');
+    this.host.setAttribute('aria-label', tr('消息队列'));
     this.host.dataset.cgtQueue = '';
     this.host.dataset.toolboxUi = '';
     const style = this.doc.createElement('style');
@@ -116,7 +117,7 @@ export class QueuePanel {
     // 发送中的队首不能被挤走。恢复空队列时先暂停，避免撤销动作直接发出消息。
     if (!queue.items.length) {
       queue.anchor = record.anchor;
-      queue.paused = record.paused || '已恢复，已暂停';
+      queue.paused = record.paused || tr('已恢复，已暂停');
     }
     queue.items.splice(Math.max(queue.attempt ? 1 : 0, record.index), 0, record.item);
   }
@@ -165,47 +166,50 @@ export class QueuePanel {
     if (items.length) parts.push(this.toggle(queue, next, open));
     if (attempt?.problem) {
       parts.push(
-        this.button('已经发出', () => queue.resolveUncertain(true)),
-        this.button('仍待发送', () => queue.resolveUncertain(false)),
+        this.button(tr('已经发出'), () => queue.resolveUncertain(true)),
+        this.button(tr('仍待发送'), () => queue.resolveUncertain(false)),
       );
       return parts;
     }
     if (items.length && next.action === 'review')
-      parts.push(this.button('发送队首', this.controls.send));
+      parts.push(this.button(tr('发送队首'), this.controls.send));
     else if (items.length && !queue.editing) {
       const paused = !!queue.paused;
       parts.push(
         this.button(
-          paused ? '继续' : '暂停',
+          paused ? tr('继续') : tr('暂停'),
           () => {
-            queue.paused = paused ? '' : '已暂停';
+            queue.paused = paused ? '' : tr('已暂停');
           },
           paused ? 'resume' : 'pause',
         ),
       );
     }
     if (this.removed.length && !queue.editing && (!items.length || !open))
-      parts.push(this.button('撤销移除', () => this.undo(queue)));
+      parts.push(this.button(tr('撤销移除'), () => this.undo(queue)));
     if (offer)
-      parts.push(this.button(items.length ? '加到队尾' : '加入队列', this.controls.enqueue));
+      parts.push(
+        this.button(items.length ? tr('加到队尾') : tr('加入队列'), this.controls.enqueue),
+      );
     return parts;
   }
 
   private toggle(queue: ConversationQueue, next: Delivery, open: boolean): HTMLElement {
-    const button = this.button(open ? '收起队列' : '展开队列', () => {
+    const button = this.button(open ? tr('收起队列') : tr('展开队列'), () => {
       this.expanded = !open;
     });
     button.textContent = '';
     button.className = 'toggle';
-    button.setAttribute('aria-label', open ? '收起队列' : '展开队列');
+    button.setAttribute('aria-label', open ? tr('收起队列') : tr('展开队列'));
     button.setAttribute('aria-expanded', String(open));
     button.disabled = !!queue.editing;
     const count = this.doc.createElement('strong');
-    count.textContent = '待发 ' + queue.items.length;
+    count.textContent = tr('待发 {0}', queue.items.length);
     const preview = this.doc.createElement('span');
     // 收起时只放得下一条。后面还有时写明这是“下一条”，免得以为只排了它。
     const many = queue.items.length > 1;
-    preview.textContent = open ? '' : (many ? '下一条：' : '') + queue.items[0]!.text;
+    const first = open ? '' : queue.items[0]!.text;
+    preview.textContent = many && !open ? tr('下一条：{0}', first) : first;
     const status = this.doc.createElement('span');
     status.setAttribute('role', 'status');
     status.textContent = next.status;
@@ -230,7 +234,7 @@ export class QueuePanel {
       remove: (item) => this.remove(queue, item),
       edit: (item) => {
         queue.startEdit(item.id);
-        this.show(queue, { status: '编辑中，已暂缓发送', action: 'wait' });
+        this.show(queue, { status: tr('编辑中，已暂缓发送'), action: 'wait' });
       },
       edited: () => editor(this.doc)?.focus({ preventScroll: true }),
     };
@@ -239,8 +243,8 @@ export class QueuePanel {
     if (this.removed.length && !queue.editing) {
       const footer = this.doc.createElement('footer');
       footer.append(
-        '已移除 ' + this.removed.length + ' 条',
-        this.button('撤销', () => this.undo(queue)),
+        tr('已移除 {0} 条', this.removed.length),
+        this.button(tr('撤销'), () => this.undo(queue)),
       );
       this.card.append(footer);
     }

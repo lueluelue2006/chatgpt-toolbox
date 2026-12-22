@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { openChildTab } from '../../core/gm.ts';
 import { turns, turnKey } from '../../site/page.ts';
@@ -46,7 +47,7 @@ function replay(ctx: FeatureContext, point: BranchPoint, source: string): void {
   const clearProgress = branchProgress(ctx, () => {
     if (dispatched) return;
     finish();
-    ctx.notify('已取消分支，此标签显示原对话。');
+    ctx.notify(tr('已取消分支，此标签显示原对话。'));
   });
   function finish() {
     stopped = true;
@@ -58,7 +59,7 @@ function replay(ctx: FeatureContext, point: BranchPoint, source: string): void {
     if (ctx.signal.aborted || stopped) return finish();
     const moved = win.location.pathname !== source;
     if (dispatched && moved && turns(doc).some((turn) => turnKey(turn) === point.turn)) {
-      ctx.diagnose('对话分支', true, '已从原回复在新标签打开分支。');
+      ctx.diagnose(tr('对话分支'), true, tr('已从原回复在新标签打开分支。'));
       return finish();
     }
     if (!dispatched && moved) return finish();
@@ -71,9 +72,9 @@ function replay(ctx: FeatureContext, point: BranchPoint, source: string): void {
     }
     if (Date.now() >= expires) {
       const reason = dispatched
-        ? '已点选官网分支，请查看此标签里的官网提示。'
-        : '未能定位到这条回复的分支菜单，原对话仍在原标签。';
-      ctx.diagnose('对话分支', false, reason);
+        ? tr('已点选官网分支，请查看此标签里的官网提示。')
+        : tr('未能定位到这条回复的分支菜单，原对话仍在原标签。');
+      ctx.diagnose(tr('对话分支'), false, reason);
       ctx.notify(reason);
       return finish();
     }
@@ -93,8 +94,8 @@ function replay(ctx: FeatureContext, point: BranchPoint, source: string): void {
       tick();
     } catch {
       finish();
-      ctx.report('对话分支', '无法操作这条回复的官网分支菜单。');
-      ctx.notify('打开分支时官网控件发生变化，原对话仍在原标签。');
+      ctx.report(tr('对话分支'), tr('无法操作这条回复的官网分支菜单。'));
+      ctx.notify(tr('打开分支时官网控件发生变化，原对话仍在原标签。'));
     }
   }
   run();
@@ -122,7 +123,7 @@ function bindBranchMenu(ctx: FeatureContext): void {
       openChildTab(win, handoff.url);
     } catch (error) {
       handoff?.discard();
-      ctx.notify(error instanceof Error ? error.message : '无法在新标签打开分支。');
+      ctx.notify(error instanceof Error ? error.message : tr('无法在新标签打开分支。'));
       return;
     }
     source.close();
@@ -133,8 +134,8 @@ function bindBranchMenu(ctx: FeatureContext): void {
 
 const fork: Feature = {
   id: 'branch-tabs',
-  name: '在新标签打开对话分支',
-  description: '点回复菜单里的 Branch in new chat，分支在新标签打开，原对话留在原处。',
+  name: tr('在新标签打开对话分支'),
+  description: tr('点回复菜单里的 Branch in new chat，分支在新标签打开，原对话留在原处。'),
   start(ctx) {
     bindBranchMenu(ctx);
     const path = ctx.win.location.pathname;
@@ -143,7 +144,7 @@ const fork: Feature = {
         if (point && !ctx.signal.aborted && ctx.win.location.pathname === path)
           replay(ctx, point, path);
       })
-      .catch(() => ctx.report('对话分支', '无法读取新标签的分支信息。'));
+      .catch(() => ctx.report(tr('对话分支'), tr('无法读取新标签的分支信息。')));
   },
 };
 export default fork;

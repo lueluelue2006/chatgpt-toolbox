@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts';
 import type { Feature, FeatureContext } from './feature.ts';
 import { errorText, type Journal } from './journal.ts';
 import { createScope, type Scope } from './scope.ts';
@@ -27,7 +28,7 @@ export function createHost(features: readonly Feature[], options: HostOptions) {
   const { settings, root, journal, announce } = options;
   const slots = new Map<string, Slot>();
   for (const feature of features) {
-    if (slots.has(feature.id)) throw new Error('重复的工具箱功能编号：' + feature.id);
+    if (slots.has(feature.id)) throw new Error(tr('重复的工具箱功能编号：{0}', feature.id));
     slots.set(feature.id, { feature, enabled: false, state: 'off' });
   }
 
@@ -43,7 +44,7 @@ export function createHost(features: readonly Feature[], options: HostOptions) {
         update();
       } catch (error) {
         slot.state = 'failed';
-        journal.report(slot.feature.id, '读取功能设置', errorText(error));
+        journal.report(slot.feature.id, tr('读取功能设置'), errorText(error));
       }
     }
   }
@@ -53,8 +54,8 @@ export function createHost(features: readonly Feature[], options: HostOptions) {
     try {
       settings.set(switchKey(id), enabled);
     } catch (error) {
-      journal.report(id, '保存功能开关', errorText(error));
-      announce('保存功能开关失败，请查看诊断。');
+      journal.report(id, tr('保存功能开关'), errorText(error));
+      announce(tr('保存功能开关失败，请查看诊断。'));
     }
   }
 
@@ -107,12 +108,12 @@ function invoke(slot: Slot | undefined, actionId: string, options: HostOptions):
   const action = slot.feature.actions?.find(({ id }) => id === actionId);
   if (!action) return;
   if (!slot.context || slot.state !== 'on') {
-    options.announce('请先开启「' + slot.feature.name + '」。');
+    options.announce(tr('请先开启「{0}」。', slot.feature.name));
     return;
   }
   const failed = (error: unknown) => {
     options.journal.report(slot.feature.id, action.label, errorText(error));
-    options.announce('「' + action.label + '」未完成，详见诊断。');
+    options.announce(tr('「{0}」未完成，详见诊断。', action.label));
   };
   try {
     void Promise.resolve(action.run(slot.context)).catch(failed);
@@ -134,7 +135,7 @@ function startSlot(slot: Slot, options: HostOptions): void {
   const { id } = slot.feature;
   const scope = createScope(
     () => new win.AbortController(),
-    (error) => journal.report(id, '功能清理', errorText(error)),
+    (error) => journal.report(id, tr('功能清理'), errorText(error)),
   );
   const context: FeatureContext = {
     win,
@@ -142,7 +143,7 @@ function startSlot(slot: Slot, options: HostOptions): void {
     signal: scope.signal,
     onCleanup: scope.own,
     settings: scopedSettings(settings, scope, (error) =>
-      journal.report(id, '设置变更', errorText(error)),
+      journal.report(id, tr('设置变更'), errorText(error)),
     ),
     notify: (message) => {
       if (!scope.signal.aborted) announce(message);
@@ -166,6 +167,6 @@ function startSlot(slot: Slot, options: HostOptions): void {
       stopSlot(slot);
       slot.state = 'failed';
     } else scope.end();
-    journal.report(id, '启动', errorText(error));
+    journal.report(id, tr('启动'), errorText(error));
   }
 }

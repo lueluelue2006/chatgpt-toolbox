@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { textRange } from '../../site/text-position.ts';
 import type { NavMessage } from '../../site/navigation.ts';
 import { matches, type Catalog } from './catalog.ts';
@@ -72,12 +73,12 @@ export class PinLayer {
         button = doc.createElement('button');
         button.type = 'button';
         button.className = 'pin';
-        button.textContent = '钉';
+        button.textContent = tr('钉');
         this.root.append(button);
         this.nodes.set(pin.id, button);
       }
-      button.title = '定位图钉，Option 或 Alt 点击可移除';
-      button.setAttribute('aria-label', '定位图钉 · ' + pinTitle(pin));
+      button.title = tr('定位图钉，Option 或 Alt 点击可移除');
+      button.setAttribute('aria-label', tr('定位图钉 · {0}', pinTitle(pin)));
       button.onclick = (event) => this.select(pin, event.altKey);
       button.style.left =
         Math.min(view.innerWidth - 26, Math.max(2, bound.left - 29 - count * 24)) + 'px';

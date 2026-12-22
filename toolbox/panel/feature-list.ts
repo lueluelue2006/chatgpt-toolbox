@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { button, element } from './dom.ts';
 import type { PanelApi, PanelFeature } from './model.ts';
 
@@ -18,7 +19,7 @@ function createRow(doc: Document, api: PanelApi, id: string, close: () => void):
 
   const description = element(doc, 'p', '', 'description');
   description.id = 'toolbox-detail-' + id;
-  const failure = element(doc, 'p', '启动失败，可在诊断页查看。', 'failure');
+  const failure = element(doc, 'p', tr('启动失败，可在诊断页查看。'), 'failure');
   failure.id = 'toolbox-failure-' + id;
   const actions = element(doc, 'div', '', 'actions');
   row.append(label, description, failure, actions);
@@ -72,7 +73,7 @@ export function featureList(
   close: () => void,
 ): () => void {
   const list = element(doc, 'ul', '', 'feature-list');
-  const empty = element(doc, 'p', '尚无已登记的功能。', 'empty');
+  const empty = element(doc, 'p', tr('尚无已登记的功能。'), 'empty');
   parent.append(list, empty);
   const rows = new Map<string, FeatureRow>();
   return () => {

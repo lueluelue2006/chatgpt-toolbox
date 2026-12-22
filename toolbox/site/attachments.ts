@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { composer } from './page.ts';
 
 /** 官网可能在拖动时用一层遮罩覆盖输入框，松手点仍需位于当前输入框区域内。 */
@@ -55,7 +56,7 @@ function imageInput(form: HTMLFormElement, file: File): HTMLInputElement | null 
 export function attachImage(form: HTMLFormElement, file: File): void {
   const view = form.ownerDocument.defaultView;
   const input = imageInput(form, file);
-  if (!view || !input) throw new Error('当前输入框没有可用的照片附件入口');
+  if (!view || !input) throw new Error(tr('当前输入框没有可用的照片附件入口'));
   const transfer = new view.DataTransfer();
   transfer.items.add(file);
   input.files = transfer.files;

@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import css from './confirmation.css';
 import { captureActiveIdentity } from '../../storage/account.ts';
 import { actionButton, usable, type SendAction } from '../../site/sending.ts';
@@ -174,21 +175,21 @@ export function askApproval(
     const prose = doc.createElement('p');
     const controls = doc.createElement('footer');
     const stop = action === 'stop';
-    const verb = stop ? '停止' : action === 'steer' ? '插话' : '发送';
+    const verb = stop ? tr('停止') : action === 'steer' ? tr('插话') : tr('发送');
     title.textContent = stop
-      ? `确定停止这次 Pro 回复吗？`
+      ? tr('确定停止这次 Pro 回复吗？')
       : modelLabel
-        ? `确定用 ${modelLabel} ${verb}吗？`
-        : `确认这次模型选择后再${verb}吗？`;
+        ? tr('确定用 {0} {1}吗？', modelLabel, verb)
+        : tr('确认这次模型选择后再{0}吗？', verb);
     dlg.setAttribute('aria-label', title.textContent);
     prose.textContent = stop
-      ? '停止后将中断当前回复。'
+      ? tr('停止后将中断当前回复。')
       : modelLabel
-        ? '这一档会消耗 Pro 用量，每次都需要单独确认。'
-        : '当前模型档位无法核实，请检查后再确认。';
+        ? tr('这一档会消耗 Pro 用量，每次都需要单独确认。')
+        : tr('当前模型档位无法核实，请检查后再确认。');
     const help = doc.createElement('p');
     help.className = 'note';
-    help.textContent = stop ? 'Esc 可取消。' : '继续使用当前模型需要点击两次。Esc 可取消。';
+    help.textContent = stop ? tr('Esc 可取消。') : tr('继续使用当前模型需要点击两次。Esc 可取消。');
     blockConfirmKeys(dlg);
     let resolved = false;
     function finish(choice: Choice): void {
@@ -201,19 +202,19 @@ export function askApproval(
     function cancel(): void {
       finish('cancel');
     }
-    const cancelButton = choiceButton(doc, '取消', cancel);
+    const cancelButton = choiceButton(doc, tr('取消'), cancel);
     controls.append(cancelButton);
-    const first = choiceButton(doc, stop ? '确认停止' : '继续' + verb, () => {
+    const first = choiceButton(doc, stop ? tr('确认停止') : tr('继续{0}', verb), () => {
       if (stop) {
         finish('approve');
         return;
       }
-      const final = choiceButton(doc, `确认${verb}`, () => finish('approve'));
+      const final = choiceButton(doc, tr('确认{0}', verb), () => finish('approve'));
       final.dataset.final = '';
       // 交换按钮位置并把焦点交还取消，避免一次双击或按住 Enter 触发两次确认。
       first.remove();
       controls.insertBefore(final, cancelButton);
-      prose.textContent = `确认后将使用当前档位${verb}一次。`;
+      prose.textContent = tr('确认后将使用当前档位{0}一次。', verb);
       cancelButton.focus();
     });
     first.dataset.confirm = '';

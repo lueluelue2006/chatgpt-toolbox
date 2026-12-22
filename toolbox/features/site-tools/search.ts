@@ -1,11 +1,12 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature } from '../../core/feature.ts';
 import { SEARCH_FILTER_MOUNT, searchFilters } from '../../site/tools/global-search.ts';
 import { onElements } from './observe.ts';
 
 const search: Feature = {
   id: 'search-default-chats',
-  name: '搜索默认选聊天',
-  description: '打开官网全局搜索后默认查找聊天，本次搜索可随时改选全部或其他分类。',
+  name: tr('搜索默认选聊天'),
+  description: tr('打开官网全局搜索后默认查找聊天，本次搜索可随时改选全部或其他分类。'),
   start(ctx) {
     const handled = new WeakSet<Element>();
     const composing = new WeakSet<Element>();

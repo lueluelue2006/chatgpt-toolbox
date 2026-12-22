@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import {
   chordLabel,
   parseChordLabel,
@@ -65,13 +66,13 @@ export function parseInput(input: Input, field: PanelField): Parsed {
   if (field.kind === 'shortcut') {
     const value = draft.trim() ? parseChordLabel(draft) : '';
     return value === null
-      ? { error: '组合键格式有误，请重新录制或用逗号分隔多个组合键。' }
+      ? { error: tr('组合键格式有误，请重新录制或用逗号分隔多个组合键。') }
       : { value };
   }
   if (field.kind === 'number') {
     const value = Number(draft);
     if (!draft.trim() || !Number.isFinite(value) || !input.validity.valid) {
-      return { error: '请输入符合范围和步长的数值。' };
+      return { error: tr('请输入符合范围和步长的数值。') };
     }
     return { value };
   }
@@ -87,16 +88,16 @@ export function shortcutRecorder(
   message: (text: string) => void,
 ): HTMLButtonElement {
   let recording = false;
-  const control = button(doc, '录制快捷键', () => {
+  const control = button(doc, tr('录制快捷键'), () => {
     recording = !recording;
     display();
     if (recording) control.focus();
   });
   function display(): void {
     setShortcutRecorder(control, recording ? accept : null);
-    control.textContent = recording ? '按下组合键…' : '录制快捷键';
+    control.textContent = recording ? tr('按下组合键…') : tr('录制快捷键');
     control.setAttribute('aria-pressed', String(recording));
-    message(recording ? '按 Esc 取消。录制结果会替换输入框中的快捷键。' : '');
+    message(recording ? tr('按 Esc 取消。录制结果会替换输入框中的快捷键。') : '');
   }
   function accept(chord: string): void {
     writeDraft(input, chord);

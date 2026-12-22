@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { temporaryChat } from '../../site/input/controls.ts';
 import { inTextChat } from '../../site/models.ts';
@@ -37,8 +38,12 @@ function start(ctx: FeatureContext): void {
     void chooseLevel(doc, level, signal).then((ok) => {
       if (signal.aborted || own !== latest) return;
       if (ok) tell(label, '');
-      else tell('官网没有切换到 ' + label + '，请在模型菜单里选择');
-      ctx.diagnose('模型切换', ok, (ok ? '官网已确认 ' : '官网没有确认 ') + label);
+      else tell(tr('官网没有切换到 {0}，请在模型菜单里选择', label));
+      ctx.diagnose(
+        tr('模型切换'),
+        ok,
+        ok ? tr('官网已确认 {0}', label) : tr('官网没有确认 {0}', label),
+      );
     });
   }
 
@@ -48,18 +53,18 @@ function start(ctx: FeatureContext): void {
     const temporary = temporaryChat(doc);
     if ('pick' in action) {
       const { pick } = action;
-      if (state.unavailableHere(pick.model)) tell('官网在这个项目里不提供 ' + action.label);
+      if (state.unavailableHere(pick.model)) tell(tr('官网在这个项目里不提供 {0}', action.label));
       // 临时对话的菜单里根本没有新模型，不能再让用户去菜单里找。
       else if (temporary && !nativeLevels(state).some((row) => sameSelection(row, pick)))
-        tell('官网的临时对话不提供 ' + action.label + '，可以用升降档快捷键换档');
+        tell(tr('官网的临时对话不提供 {0}，可以用升降档快捷键换档', action.label));
       else choose(pick, action.label);
       return true;
     }
     const next = steppedLevel(state, action.step, temporary);
     if (next) choose(next, next.label);
     else if ((!temporary && !state.selected.thinkingEffort) || !steps(state, temporary).length)
-      tell('当前模型没有可调的档位，请从模型菜单选');
-    else tell(action.step > 0 ? '已经是最高档，Pro 请从模型菜单选' : '已经是最低档');
+      tell(tr('当前模型没有可调的档位，请从模型菜单选'));
+    else tell(action.step > 0 ? tr('已经是最高档，Pro 请从模型菜单选') : tr('已经是最低档'));
     return true;
   });
 
@@ -86,13 +91,14 @@ function start(ctx: FeatureContext): void {
 
 const models: Feature = {
   id: 'models',
-  name: '模型快捷键与默认档位',
-  description:
+  name: tr('模型快捷键与默认档位'),
+  description: tr(
     '新对话默认使用 6.3 Astra Medium 加 Fast，加锁和临时聊天用不了新模型，默认 6.2 Instant。快捷键升降档或直接选档，不会误入 Pro。',
+  ),
   fields: modelFields,
   actions: [
-    { id: 'models.save-default', label: '把当前档位设为新对话默认', run: saveCurrentAsDefault },
-    { id: 'models.site-default', label: '新对话使用官网默认档位', run: useSiteDefault },
+    { id: 'models.save-default', label: tr('把当前档位设为新对话默认'), run: saveCurrentAsDefault },
+    { id: 'models.site-default', label: tr('新对话使用官网默认档位'), run: useSiteDefault },
   ],
   start,
 };

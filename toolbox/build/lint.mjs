@@ -23,4 +23,6 @@ export default [
     files: ['**/*.test.ts'],
     rules: { 'max-lines': 'off', 'max-lines-per-function': 'off' },
   },
+  // 只有一张对照表，拆开反而难查。
+  { files: ['core/en.ts'], rules: { 'max-lines': 'off' } },
 ];

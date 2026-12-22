@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { VisiblePhase } from '../../site/reading.ts';
 
 /** 这些时间点来自本页观察。停在旧回复上或从中途打开页面都无法补算先前的阶段。 */
@@ -68,5 +69,5 @@ export function elapsed(timing: ReplyTiming, at: number): number {
 
 export function imageProgress({ image }: ReplyTiming): string | null {
   if (!image) return null;
-  return image.percent === null ? '生图中' : `生图 ${image.percent}%`;
+  return image.percent === null ? tr('生图中') : tr('生图 {0}%', image.percent);
 }

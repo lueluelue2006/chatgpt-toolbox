@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { captureActiveIdentity, readActiveScope, watchActiveScope } from '../../storage/account.ts';
 import {
@@ -27,10 +28,10 @@ function controls(ctx: FeatureContext, change: (undo: boolean) => Promise<void>)
     button.addEventListener('click', run);
     section.append(button);
   };
-  add('应用官网快捷键预设', () => {
+  add(tr('应用官网快捷键预设'), () => {
     void change(false);
   });
-  add('撤销上次官网预设', () => {
+  add(tr('撤销上次官网预设'), () => {
     void change(true);
   });
   return section;
@@ -75,7 +76,7 @@ export function installKeyboardSettings(ctx: FeatureContext): void {
       read: readActiveScope,
       watch: watchActiveScope,
     },
-    { changed: mount, error: (e) => ctx.report('官网快捷键账户', String(e)) },
+    { changed: mount, error: (e) => ctx.report(tr('官网快捷键账户'), String(e)) },
   );
   win.addEventListener('storage', (event) => forgetCachedBindings(doc, event), {
     signal: ctx.signal,

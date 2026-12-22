@@ -1,8 +1,9 @@
+import { tr } from '../../core/i18n.ts';
 import { icon } from '../../core/icon.ts';
 import type { WindowedList } from './list.ts';
 
 const BACK = 'M9 6 4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-3';
-const BACK_LABEL = '回到刚才读到的位置';
+const BACK_LABEL = tr('回到刚才读到的位置');
 const MINUS = 'M6 12h12';
 const RELOAD = 'M19 12a7 7 0 1 1-2.05-4.95L19 9.1M19 4.5v4.6h-4.6';
 const SEARCH = 'M15.5 15.5 20 20M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z';
@@ -20,14 +21,14 @@ function action(doc: Document, face: string | SVGElement, label: string, run: ()
 export function navigationDock(doc: Document, toggle: () => void, back: () => void) {
   const handle = doc.createElement('div');
   handle.className = 'nav-handle';
-  const dock = action(doc, '≡', '轮次导航', toggle);
+  const dock = action(doc, '≡', tr('轮次导航'), toggle);
   dock.className = 'dock';
-  dock.title = '点击展开；Esc 收起';
+  dock.title = tr('点击展开；Esc 收起');
   dock.setAttribute('aria-expanded', 'false');
   const map = doc.createElement('span');
   map.className = 'dock-map';
   dock.append(map);
-  const returnButton = action(doc, '返回', BACK_LABEL, back);
+  const returnButton = action(doc, tr('返回'), BACK_LABEL, back);
   returnButton.hidden = true;
   handle.append(dock, returnButton);
   return { handle, dock, returnButton };
@@ -40,13 +41,13 @@ export function navigationHeader(
 ) {
   const header = doc.createElement('header'),
     title = doc.createElement('h2');
-  title.textContent = '上下文导航';
-  const reload = action(doc, icon(doc, RELOAD), '载入完整目录', scan);
+  title.textContent = tr('上下文导航');
+  const reload = action(doc, icon(doc, RELOAD), tr('载入完整目录'), scan);
   header.append(
     title,
-    action(doc, icon(doc, MINUS), '收起上下文导航', hide),
+    action(doc, icon(doc, MINUS), tr('收起上下文导航'), hide),
     reload,
-    action(doc, icon(doc, SEARCH), '筛选条目', find),
+    action(doc, icon(doc, SEARCH), tr('筛选条目'), find),
   );
   return { header, reload };
 }
@@ -56,10 +57,10 @@ export function navigationFooter(doc: Document, list: WindowedList, back: () => 
   const returning = action(doc, icon(doc, BACK), BACK_LABEL, back);
   footer.append(returning);
   for (const [glyph, label, where] of [
-    ['⤒', '跳到第一项', 'first'],
-    ['↑', '上一项', 'previous'],
-    ['↓', '下一项', 'next'],
-    ['⤓', '跳到最后一项', 'last'],
+    ['⤒', tr('跳到第一项'), 'first'],
+    ['↑', tr('上一项'), 'previous'],
+    ['↓', tr('下一项'), 'next'],
+    ['⤓', tr('跳到最后一项'), 'last'],
   ] as const) {
     footer.append(action(doc, glyph, label, () => list.jump(where)));
   }

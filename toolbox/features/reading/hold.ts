@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { activeConversation, composer, isDots, userMessageEditForm } from '../../site/page.ts';
 import {
@@ -124,7 +125,7 @@ class PositionHold {
         if (!current && doc.location.pathname === '/') this.firstMessage = event.messageId;
         this.onSend();
       },
-      (message) => ctx.report('阅读锁', message),
+      (message) => ctx.report(tr('阅读锁'), message),
       { streams: false },
     );
     this.schedule();
@@ -256,7 +257,7 @@ class PositionHold {
         if (now - this.noSurfaceSince >= 2000) this.anchor = null;
         else this.later(2000 - (now - this.noSurfaceSince));
       }
-      this.diagnostic(null, '进入有消息的对话后检查阅读滚动区');
+      this.diagnostic(null, tr('进入有消息的对话后检查阅读滚动区'));
       return;
     }
     this.noSurfaceSince = null;
@@ -264,7 +265,7 @@ class PositionHold {
     if (this.follower.yielding(this.surface, this.ctx.win.performance.now())) {
       this.anchor = null;
       this.awaitingReader = false;
-      this.diagnostic(true, '刚在 Dot 发出新消息，等自己那条到位后再锁定');
+      this.diagnostic(true, tr('刚在 Dot 发出新消息，等自己那条到位后再锁定'));
       return;
     }
     if (this.awaitingReader) {
@@ -278,7 +279,7 @@ class PositionHold {
           if (left !== Infinity) this.later(left);
           this.diagnostic(
             null,
-            '已交给官网恢复阅读位置，手动滚动、发送，或回复正在生成且位置已稳定时开始锁定',
+            tr('已交给官网恢复阅读位置，手动滚动、发送，或回复正在生成且位置已稳定时开始锁定'),
           );
           return;
         }
@@ -301,7 +302,7 @@ class PositionHold {
     ) {
       // 首页也可能预挂一条空时间线。首轮出现后再取文字锚，而非把新聊天一直钉在像素零点。
       this.anchor = null;
-      this.diagnostic(null, '阅读区尚未出现可锁定的内容');
+      this.diagnostic(null, tr('阅读区尚未出现可锁定的内容'));
       return;
     }
     const { surface, anchor } = this;
@@ -310,9 +311,9 @@ class PositionHold {
       this.later(310);
     } else if (state === 'recapture') {
       this.anchor = captureAnchor(this.surface);
-      this.diagnostic(false, '原文字未重新挂载，已在当前可见内容重新定位');
+      this.diagnostic(false, tr('原文字未重新挂载，已在当前可见内容重新定位'));
     } else {
-      this.diagnostic(true, '当前滚动区可跟踪，手动滚动后会重新记录阅读位置');
+      this.diagnostic(true, tr('当前滚动区可跟踪，手动滚动后会重新记录阅读位置'));
     }
   };
 

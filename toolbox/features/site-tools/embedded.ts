@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import css from './tool-cards.css';
 import type { Feature } from '../../core/feature.ts';
 import { EMBED, sizedToolCard, toolCardBox } from '../../site/tools/embedded.ts';
@@ -5,8 +6,8 @@ import { style } from './observe.ts';
 
 export const toolCards: Feature = {
   id: 'tool-card-paint',
-  name: '屏幕外内容不占性能',
-  description: '滚出屏幕的工具卡片暂停绘制，长对话滚动更顺。滚回来时自动恢复。',
+  name: tr('屏幕外内容不占性能'),
+  description: tr('滚出屏幕的工具卡片暂停绘制，长对话滚动更顺。滚回来时自动恢复。'),
   start(ctx) {
     style(ctx, css);
     const cards = new Map<Element, { box: HTMLElement; stop(): void }>();

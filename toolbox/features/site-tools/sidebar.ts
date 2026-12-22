@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature } from '../../core/feature.ts';
 import { onRouteChange } from '../../site/route.ts';
 import {
@@ -16,9 +17,10 @@ const MAX_TRIES = 40;
 
 const sidebar: Feature = {
   id: 'sidebar-navigation',
-  name: '侧栏默认收起',
-  description:
+  name: tr('侧栏默认收起'),
+  description: tr(
     '打开网页或回到首页时收起侧栏，误点左边图标列的空白处也不会展开。点最上面的图标展开后会一直保持。',
+  ),
   start(ctx) {
     const { doc, win, signal } = ctx;
     installLockedEntry(ctx);

@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         ChatGPT 工具箱
 // @namespace    local.gptweb.toolbox.rewrite
-// @version      5.0.22
+// @version      5.1.0
 // @description  ChatGPT 网页工具箱，支持从 X 拖入公开图片。
+// @description:en  Message queue, model shortcuts, reading lock and more for ChatGPT.
 // @match        https://chatgpt.com/*
 // @match        https://x.com/*
 // @match        https://www.youtube.com/embed/*
@@ -21,20 +22,500 @@
 // ==/UserScript==
 "use strict";
 (() => {
+  // core/en.ts
+  var EN = {
+    分支地址不属于当前站点: "The branch address is not on this site",
+    浏览器未能打开新标签: "The browser could not open a new tab",
+    "设置值不能保存为 JSON": "This setting cannot be saved as JSON",
+    "请直接拖入 X 的公开图片": "Drag a public image straight from X",
+    "油猴尚未提供 X 图片读取权限": "Tampermonkey has not granted access to X images",
+    已取消读取图片: "Image loading was cancelled",
+    图片地址发生重定向: "The image address redirected",
+    图片服务器没有返回可用图片: "The image server did not return a usable image",
+    "无法读取 X 的公开图片": "Could not load this public image from X",
+    "读取 X 图片超时": "Loading the X image timed out",
+    "重复的工具箱功能编号：{0}": "Duplicate toolbox feature ID: {0}",
+    读取功能设置: "Read feature settings",
+    保存功能开关: "Save feature switch",
+    "保存功能开关失败，请查看诊断。": "Could not save the switch. See Diagnostics.",
+    "请先开启「{0}」。": "Turn on “{0}” first.",
+    "「{0}」未完成，详见诊断。": "“{0}” did not finish. See Diagnostics.",
+    功能清理: "Feature cleanup",
+    设置变更: "Setting change",
+    启动: "Start",
+    "{0}：已开启 → 关闭": "{0}: on → turn off",
+    "{0}：已关闭 → 开启": "{0}: off → turn on",
+    "工具箱设置与诊断…": "Toolbox settings and diagnostics…",
+    更新面板: "Update panel",
+    资源清理: "Resource cleanup",
+    设置监听: "Settings listener",
+    开发: "dev",
+    设置编辑: "Settings editor",
+    油猴菜单: "Tampermonkey menu",
+    网页图片附件: "Web image attachment",
+    "对话或输入框已切换，请在目标输入框重新拖入图片": "The chat or message box changed. Drag the image into the message box you want again",
+    "原生照片入口已收到图片 · {0}": "The site’s photo input received the image · {0}",
+    读取图片时发生错误: "Something went wrong while loading the image",
+    "图片未加入附件。{0}": "The image was not attached. {0}",
+    "等待把网页图片放入输入框 · {0}": "Waiting for a web image to be dropped into the message box · {0}",
+    网页图片拖入附件: "Drag web images in as attachments",
+    "把网页上的图片拖进 Chat 输入框预览，草稿准备好后手动发送。": "Drag an image from a web page into the chat message box to preview it, then send it yourself when your draft is ready.",
+    "图片来源未允许公开读取，或网络连接失败。": "The image source does not allow public access, or the connection failed.",
+    "无法读取这张 X 图片。请确认图片可公开访问及油猴的图片域名权限。": "Could not load this X image. Check that it is public and that Tampermonkey may access the image domain.",
+    "图片读取失败（HTTP {0}）。": "Could not load the image (HTTP {0}).",
+    "图片地址发生了跳转。": "The image address redirected.",
+    "图片下载未完成。": "The image did not finish downloading.",
+    网页图片: "web-image",
+    "需要可以公开读取的 HTTPS 图片地址。": "A public HTTPS image address is required.",
+    "读取到的内容不是支持的 JPG、PNG、GIF 或 WebP 图片。": "The content is not a supported JPG, PNG, GIF or WebP image.",
+    "图片内容与服务器标注的文件类型不一致。": "The image does not match the file type reported by the server.",
+    图片查看器: "Image viewer",
+    "上一张（←）": "Previous (←)",
+    "下一张（→）": "Next (→)",
+    "关闭（Esc）": "Close (Esc)",
+    "缩小（−）": "Zoom out (−)",
+    "适应窗口（0）": "Fit to window (0)",
+    "放大（+）": "Zoom in (+)",
+    放大图片: "Zoom in",
+    缩小图片: "Zoom out",
+    图片复位: "Reset image",
+    图片向左平移: "Pan left",
+    图片向右平移: "Pan right",
+    图片向上平移: "Pan up",
+    图片向下平移: "Pan down",
+    生图提示词: "Image prompt",
+    复制: "Copy",
+    已复制: "Copied",
+    复制失败: "Copy failed",
+    "生成的图片下面可以展开官网实际使用的提示词，并能复制。": "Shows the prompt ChatGPT actually used below each generated image, ready to copy.",
+    "已从官网的对话数据里取到提示词。": "Found the prompt in the conversation data.",
+    "打开含有生成图片的对话后可检验。": "Open a chat with a generated image to check this.",
+    "Sketch 绘图全屏": "Full-window Sketch",
+    "官网 Sketch 画板的关闭键旁边多一个按钮，让画板铺满窗口。按 Esc 先还原，再按才关闭。": "Adds a button next to the close button in Sketch that makes the canvas fill the window. Press Esc once to restore it and again to close.",
+    "打开官网 Sketch 后可检验。": "Open Sketch to check this.",
+    "还原画板（Esc）": "Restore canvas (Esc)",
+    画板铺满窗口: "Fill the window",
+    "已在官网 Sketch 画板上加入铺满按钮。": "Added the fill button to the Sketch canvas.",
+    "图片地址已失效或暂时无法读取。": "This image address has expired or cannot be loaded right now.",
+    "正文图片地址未能加载，请检查 site/images/photos.ts 的图片来源。": "The image in the chat did not load. Check the image source in site/images/photos.ts.",
+    "正在载入图片…": "Loading image…",
+    "原图已载入，可使用滚轮、拖动和键盘查看。": "The full image is loaded. Use the wheel, drag or keyboard to look around.",
+    全屏查看图片: "View image full screen",
+    "鼠标移到对话里的图片上，右上角出现全屏查看按钮，可以缩放、拖动和翻看本页其他图片。点图片本身仍打开官网的编辑界面。": "Hover over an image in the chat to show a full-screen button at its top right. Zoom, pan and browse the other images on the page. Clicking the image itself still opens ChatGPT’s editor.",
+    查看本页图片: "View images on this page",
+    "打开正文中的图片后可检验查看器。": "Open an image in the chat to check the viewer.",
+    "当前可见对话中没有找到正文图片。": "No images found in the visible chat.",
+    "当前可见页未匹配到对应正文图片，识别入口在 site/images/photos.ts。": "No matching image on the visible page. Images are detected in site/images/photos.ts.",
+    "首页已经有草稿，复制的提示词仍可从剪贴板粘贴": "The home page already has a draft. You can still paste the copied prompt",
+    "官网输入框未接收草稿，可以手动粘贴": "The message box did not accept the draft. You can paste it yourself",
+    用这条发起新对话: "Start a new chat with this",
+    "当前还有草稿或附件，先处理后再打开新对话": "You still have a draft or attachment. Deal with it before opening a new chat",
+    复制提示词: "Copy prompt",
+    无法暂存草稿: "Could not store the draft",
+    "无法暂存这份草稿，复制的提示词仍在剪贴板": "Could not store this draft. The copied prompt is still on your clipboard",
+    "输入、快捷键和 Prompt": "Typing, shortcuts and prompts",
+    "发送和换行、自定义翻译、复制提示词开新对话。": "Sending and new lines, your own translation prompts, and starting a new chat from a copied prompt.",
+    "快捷键设置…": "Keyboard shortcuts…",
+    应用官网快捷键预设: "Apply the ChatGPT shortcut preset",
+    撤销上次官网预设: "Undo the last ChatGPT preset",
+    官网快捷键账户: "ChatGPT shortcut account",
+    "保存的撤销清单无法核对，已保留供恢复": "The saved undo list could not be verified. It has been kept for recovery",
+    "请清空官网快捷键搜索并结束录制，待完整设置列表出现后再试": "Clear the shortcut search and stop recording, then try again once the full list appears",
+    官网尚未显示可核对的完整快捷键列表: "ChatGPT is not showing a complete shortcut list yet",
+    "，另有 {0} 项无法安全核对": "; {0} more could not be checked safely",
+    "当前没有可撤销的官网绑定{0}": "There are no ChatGPT shortcuts to undo{0}",
+    "官网可编辑的绑定已经符合预设{0}": "The editable ChatGPT shortcuts already match the preset{0}",
+    恢复此次预设前保存的组合: "Restore the shortcuts saved before this preset",
+    "启用聚焦输入框、新建对话、普通发送，并停用其余可编辑组合": "Turn on focus message box, new chat and send, and turn off the other editable shortcuts",
+    "{0}。本次修改 {1} 项{2}。继续吗？": "{0}. This changes {1} shortcuts{2}. Continue?",
+    "当前账号、搜索条件或功能状态已变化": "The account, search or feature state has changed",
+    "确认期间官网绑定发生变化，请重新核对": "A ChatGPT shortcut changed while you were confirming. Check again",
+    "已更新 {0} 项官网快捷键{1}": "Updated {0} ChatGPT shortcuts{1}",
+    "当前账号身份尚未核实，暂缓修改官网快捷键": "Your account has not been confirmed yet, so ChatGPT shortcuts were not changed",
+    另一个标签页正在修改同账号快捷键: "Another tab is changing shortcuts for this account",
+    官网快捷键: "ChatGPT shortcuts",
+    官网录制失败: "Recording in ChatGPT failed",
+    "官网快捷键更改已中止。回到原账号的完整快捷键页可以撤销已更改的组合": "Changing ChatGPT shortcuts was stopped. Open the full shortcut page on the original account to undo what was changed",
+    翻译成中文: "Translate to Chinese",
+    翻译成德语: "Translate to German",
+    翻译成英文: "Translate to English",
+    啥意思: "What does this mean?",
+    "{0}并发送": "Send with “{0}”",
+    "{0}的 Prompt": "Prompt for “{0}”",
+    "原样加在草稿开头，可以包含换行和代码。": "Added as is to the start of your draft. Line breaks and code are fine.",
+    "Dots 发送": "Send in Dots",
+    "草稿或附件有变化，请检查后手动发送": "The draft or attachments changed. Check them and send it yourself",
+    "请检查带有 Prompt 的草稿后手动发送": "Check the draft with the added prompt, then send it yourself",
+    "附件还未就绪，翻译提示词和草稿已保留，请手动发送": "The attachment is not ready. The prompt and draft are kept, so send them yourself",
+    "请先填写这个快捷键的 Prompt": "Fill in the prompt for this shortcut first",
+    "草稿含有特殊内容，请检查后手动发送": "The draft has special content. Check it and send it yourself",
+    "官网输入框未接受 Prompt，草稿仍可继续编辑": "The message box did not accept the prompt. You can keep editing your draft",
+    "还没读到当前档位，请在有输入框的页面再试": "The current level could not be read. Try again on a page with a message box",
+    "新对话默认使用 {0}": "New chats now start with {0}",
+    新对话改用官网默认档位: "New chats now use ChatGPT’s own default",
+    "官网已确认 {0} · site/models/levels.ts": "ChatGPT confirmed {0} · site/models/levels.ts",
+    "官网没有确认 {0} · site/models/levels.ts": "ChatGPT did not confirm {0} · site/models/levels.ts",
+    "保持纯 Instant": "Keep plain Instant",
+    新对话默认档位: "Default for new chats",
+    "官网没有切换到 {0}，请在模型菜单里选择": "ChatGPT did not switch to {0}. Choose it in the model menu",
+    模型切换: "Model switching",
+    "官网已确认 {0}": "ChatGPT confirmed {0}",
+    "官网没有确认 {0}": "ChatGPT did not confirm {0}",
+    "官网在这个项目里不提供 {0}": "{0} is not available in this project",
+    "官网的临时对话不提供 {0}，可以用升降档快捷键换档": "{0} is not available in temporary chats. Use the level up and down shortcuts instead",
+    "当前模型没有可调的档位，请从模型菜单选": "The current model has no levels to change. Choose one in the model menu",
+    "已经是最高档，Pro 请从模型菜单选": "Already at the highest level. Choose Pro in the model menu",
+    已经是最低档: "Already at the lowest level",
+    模型快捷键与默认档位: "Model shortcuts and default level",
+    "新对话默认使用 6.3 Astra Medium 加 Fast，加锁和临时聊天用不了新模型，默认 6.2 Instant。快捷键升降档或直接选档，不会误入 Pro。": "New chats start with 6.3 Astra Medium and Fast. Locked and temporary chats cannot use the newer models, so they start with 6.2 Instant. Shortcuts move up or down a level or pick one directly, and never switch to Pro by accident.",
+    把当前档位设为新对话默认: "Use the current level for new chats",
+    新对话使用官网默认档位: "Use ChatGPT’s default for new chats",
+    模型降一档: "One level down",
+    "模型升一档（不会升到 Pro）": "One level up (never Pro)",
+    "选择 {0}": "Choose {0}",
+    回到刚才读到的位置: "Back to where you were reading",
+    轮次导航: "Chat outline",
+    "点击展开；Esc 收起": "Click to open, Esc to close",
+    返回: "Back",
+    上下文导航: "Chat outline",
+    载入完整目录: "Load full outline",
+    收起上下文导航: "Close outline",
+    筛选条目: "Filter",
+    跳到第一项: "Jump to first",
+    上一项: "Previous",
+    下一项: "Next",
+    跳到最后一项: "Jump to last",
+    长对话目录与图钉: "Chat outline and pins",
+    "按消息跳转、返回阅读位置。用 Option 或 Alt 点击正文保存图钉，图钉保留 30 天后自动清理。": "Jump between messages and back to where you were reading. Option-click or Alt-click text to pin it. Pins are removed after 30 days.",
+    上一条消息: "Previous message",
+    下一条消息: "Next message",
+    打开对话目录: "Open chat outline",
+    调整导航宽度: "Change outline width",
+    调整导航大小: "Change outline size",
+    "无法打开此账号的图钉。可在工具箱诊断中重新打开导航重试。": "Could not open the pins for this account. Open the outline again to retry.",
+    "尚未确认官网账号，目前可使用本页目录。": "Your account has not been confirmed yet. The outline for this page still works.",
+    "当前账号的图钉可读。": "Pins for this account can be read.",
+    "当前账号的图钉读取失败。": "Pins for this account could not be read.",
+    "请先等待官网确认当前账号，再保存图钉。": "Wait until your account is confirmed before saving pins.",
+    "此项未能保存，原有图钉保持可用。": "This was not saved. Your existing pins are unaffected.",
+    目录条目: "Outline items",
+    此处暂无条目: "Nothing here yet",
+    移除图钉: "Remove pin",
+    "当前没有已加载的消息可钉住。": "There is no loaded message to pin.",
+    "对话保存后即可固定正文位置。": "You can pin text once the chat has been saved.",
+    "这个图钉的对话标识无效。": "The chat ID in this pin is not valid.",
+    "已定位到消息，原来钉住的文字可能已修改。": "Found the message, but the pinned text may have been edited.",
+    "这条在更早的内容里，正在往上找…": "This is further up. Looking for it…",
+    "没有找到这条消息，它可能在另一个分支里，或者已被编辑。": "Could not find this message. It may be in another branch, or it was edited.",
+    "已收录官网本次载入的 {0} 条消息。": "Added the {0} messages loaded so far.",
+    对话导航: "Chat outline",
+    查看类别: "View",
+    目录: "Outline",
+    图钉: "Pins",
+    停止载入: "Stop loading",
+    会话范围: "Which chats",
+    本对话: "This chat",
+    全部对话: "All chats",
+    钉住阅读位置: "Pin this position",
+    钉: "Pin",
+    "定位图钉，Option 或 Alt 点击可移除": "Go to pin. Option-click or Alt-click to remove it",
+    "定位图钉 · {0}": "Go to pin · {0}",
+    已保存的位置: "Saved position",
+    已保存对话: "Saved chat",
+    "{0}\n{1} 天后自动清理": "{0}\nRemoved in {1} days",
+    对话目录已关闭: "The chat outline is closed",
+    无法打开图钉数据库: "Could not open the pin database",
+    保存图钉失败: "Could not save the pin",
+    读取图钉失败: "Could not read the pins",
+    回复加粗上色: "Colored bold text in replies",
+    "浅色主题使用紫色，深色主题使用绿色。": "Purple in the light theme, green in the dark theme.",
+    我的消息和发送键上色: "Colored messages and send button",
+    "浅色主题里自己的消息用淡粉色。输入框的语音、发送和停止按钮浅色用紫色，深色用绿色。Dot 保留它自己的颜色。": "Your messages are light pink in the light theme. The voice, send and stop buttons are purple in the light theme and green in the dark theme. Dot keeps its own colors.",
+    自己消息的选区换色: "Selection color in your messages",
+    "在自己发送的内容中选中文字时用不透明的浅蓝底，Dot 里也一样。": "Uses solid light blue when you select text in your own messages, including in Dot.",
+    隐藏输入框底部提示: "Hide the note below the message box",
+    "收起“ChatGPT can make mistakes”整行及其占用的高度。": "Removes the “ChatGPT can make mistakes” line and the space it takes up.",
+    对话正文字体: "Chat font",
+    "和 ChatGPT 对话的消息正文、输入框使用 OpenAI Sans，网站其余界面不变。公式另有开关。": "Uses OpenAI Sans for messages and the message box. The rest of the site is unchanged. Formulas have their own switch.",
+    公式手写体: "Handwritten formulas",
+    "普通对话里的数学公式换成 CuteNote 手写字形，正文、代码和 Dot 不变。少数字体里没有的符号仍用官网字形。": "Shows math in regular chats in the CuteNote handwriting font. Text, code and Dot are unchanged. A few symbols missing from the font keep ChatGPT’s style.",
+    阅读锁: "Reading lock",
+    进入有消息的对话后检查阅读滚动区: "Open a chat with messages to check the scroll area",
+    "刚在 Dot 发出新消息，等自己那条到位后再锁定": "You just sent a message in Dot. Locking once it is in place",
+    "已交给官网恢复阅读位置，手动滚动、发送，或回复正在生成且位置已稳定时开始锁定": "ChatGPT is restoring the reading position. Locking starts when you scroll or send, or once a running reply has settled",
+    阅读区尚未出现可锁定的内容: "There is nothing to lock in the reading area yet",
+    "原文字未重新挂载，已在当前可见内容重新定位": "The original text did not come back. Locked to what is visible now",
+    "当前滚动区可跟踪，手动滚动后会重新记录阅读位置": "The scroll area can be tracked. Scrolling updates the saved position",
+    "阅读锁已开启：回复生成时停在你正在读的位置": "Reading lock is on: the page stays where you are reading while a reply is written",
+    "阅读锁已关闭：点击后停在当前位置": "Reading lock is off: click to stay at the current position",
+    "生成时停在正在读的文字。可以手动滚动、跳转或点击「到底部」，再锁住新的位置。Dot 和普通对话分别记住开关。": "Keeps the text you are reading in place while a reply is written. Scroll, jump or click “Scroll to bottom” to lock a new position. Dot and regular chats remember the switch separately.",
+    "阅读锁已关闭，使用网站的滚动行为": "Reading lock is off. The site scrolls as usual",
+    等待: "Waiting",
+    "连接中断，等待本轮继续": "Connection lost. Waiting for this reply to continue",
+    生成图片: "Creating image",
+    思考中: "Thinking",
+    继续思考: "Thinking again",
+    输出中: "Writing",
+    官网报告本轮中断: "ChatGPT reported that this reply was interrupted",
+    生图中: "Creating image",
+    "生图 {0}%": "Image {0}%",
+    准备: "Sent",
+    思考: "Think",
+    输出: "Write",
+    本轮响应计时: "Reply timer",
+    总计: "Total",
+    已完成: "Done",
+    已停止: "Stopped",
+    发送未成功: "Not sent",
+    "{0}\n从按下发送算起：发出请求 {1}，开始思考 {2}，开始输出 {3}": "{0}\nCounted from when you pressed send: request sent {1}, thinking started {2}, writing started {3}",
+    "网络离线，等待本轮继续": "Offline. Waiting for this reply to continue",
+    "尚未观察到启用本功能后发起的回复。": "No reply has been started since this feature was turned on.",
+    "本轮的完成标记与页面最终状态一致。": "The end of the reply matches what the page shows.",
+    等待本轮的新进展: "Waiting for news on this reply",
+    "暂时无法核实整轮结束。页面有新进展后会恢复原来的计时。": "Could not confirm that the reply has ended. The timer continues when the page changes.",
+    响应计时与生图进度: "Reply timer and image progress",
+    "记录本轮首次思考、首次输出和整轮耗时。生成图片时显示官网给出的进度。Dot 的每条回复旁边写上从点发送起用了多久。": "Shows when a reply first starts thinking and writing, and how long it takes in total. Shows ChatGPT’s progress while an image is created. In Dot, each reply shows how long it took after you pressed send.",
+    停止: "stop",
+    插话: "steer",
+    发送: "send",
+    "确定停止这次 Pro 回复吗？": "Stop this Pro reply?",
+    "确定用 {0} {1}吗？": "Use {0} to {1}?",
+    "确认这次模型选择后再{0}吗？": "Check the selected model, then {0}?",
+    "停止后将中断当前回复。": "This interrupts the current reply.",
+    "这一档会消耗 Pro 用量，每次都需要单独确认。": "This level uses your Pro allowance, so each time needs its own confirmation.",
+    "当前模型档位无法核实，请检查后再确认。": "The current model level could not be read. Check it before you confirm.",
+    "Esc 可取消。": "Press Esc to cancel.",
+    "继续使用当前模型需要点击两次。Esc 可取消。": "Going ahead with this model takes two clicks. Press Esc to cancel.",
+    取消: "Cancel",
+    确认停止: "Stop reply",
+    "继续{0}": "Continue to {0}",
+    "确认{0}": "Confirm {0}",
+    "确认后将使用当前档位{0}一次。": "This will {0} once with the current level.",
+    "已请求停止，请核对后继续。": "Stop requested. Check the reply, then continue.",
+    回复完成: "Reply finished",
+    "发出一条消息并等它回复完后可检验 · site/sending/completion.ts": "Send a message and let the reply finish to check this · site/sending/completion.ts",
+    官网发送状态: "ChatGPT send status",
+    消息队列: "Message queue",
+    本轮回复后发送: "Sends after this reply",
+    请核对消息是否已发出: "Check whether the message was sent",
+    "队列只接收纯文本，这份草稿和附件保留在输入框。": "The queue only takes plain text. Your draft and attachments are still in the message box.",
+    "官网尚未确认这条队首，请先核对队列。": "ChatGPT has not confirmed the first queued message. Check the queue first.",
+    "官网未清空草稿，本次尚未入队。": "The message box was not cleared, so nothing was queued.",
+    "原始文字已留在队列，请核对输入框后继续。": "The original text is still in the queue. Check the message box, then continue.",
+    "官网当前没有明确的插话入口，草稿已保留。": "ChatGPT has no clear way to steer right now. Your draft is kept.",
+    "输入草稿或先加入一条待发消息。": "Type a draft or queue a message first.",
+    "编辑中，已暂缓发送": "Editing. Sending is on hold",
+    排队功能已关闭: "The queue is turned off",
+    "回复已停止，请核对后发送": "Reply stopped. Check it, then send",
+    回复后发送: "Sends after the reply",
+    等待输入框清空: "Waiting for an empty message box",
+    等待操作完成: "Waiting for this to finish",
+    等待回到原来的对话分支: "Waiting for you to return to the original branch",
+    "连接中断，等待续传": "Connection lost. Waiting to resume",
+    请核对上条回复: "Check the last reply",
+    "本轮原生状态与传输终点一致。": "The page and the connection agree that this reply has ended.",
+    "官网已提交同一末轮的最终答复，输入框已空闲。": "ChatGPT has the final answer for this reply and the message box is free.",
+    准备发送: "Ready to send",
+    "这次 Pro 操作尚未确认，请使用输入框的原生按钮重新确认。": "This Pro action has not been confirmed. Use the button in the message box to confirm it.",
+    "正在等待上一次操作的官网回执。": "Waiting for ChatGPT to answer the last action.",
+    "Pro 确认": "Pro confirmation",
+    "消息队列与 Pro 确认": "Message queue and Pro confirmation",
+    "回复时按 ⌘Enter 排队，回复完成后依次发送。高档位发送、停止前核对，取消时保留草稿。": "Press ⌘Enter during a reply to queue a message. Queued messages are sent one by one when the reply ends. Asks before you send with Pro or stop a Pro reply, and keeps your draft if you cancel.",
+    "Pro 操作确认": "Confirm Pro actions",
+    启用消息队列: "Use the message queue",
+    发送或忙时排队: "Send, or queue during a reply",
+    立即插话: "Steer now",
+    快捷键账户: "Shortcut account",
+    编辑待发消息: "Edit queued message",
+    保存: "Save",
+    上移: "Move up",
+    下移: "Move down",
+    编辑: "Edit",
+    移除: "Remove",
+    "已恢复，已暂停": "Restored and paused",
+    已经发出: "Already sent",
+    仍待发送: "Not sent yet",
+    发送队首: "Send next",
+    继续: "Resume",
+    暂停: "Pause",
+    已暂停: "Paused",
+    撤销移除: "Undo remove",
+    加到队尾: "Add to queue",
+    加入队列: "Add to queue",
+    收起队列: "Close queue",
+    展开队列: "Open queue",
+    "待发 {0}": "Queued {0}",
+    "下一条：{0}": "Next: {0}",
+    "已移除 {0} 条": "Removed {0}",
+    撤销: "Undo",
+    等待发送回执: "Waiting for confirmation",
+    "队首已填入，可用官网发送按钮或快捷键提交": "The next message is in the message box. Send it with ChatGPT’s button or shortcut",
+    "官网未接受这条消息，请核对。": "ChatGPT did not accept this message. Please check.",
+    "连接中断，请核对是否已发出。": "Connection lost. Check whether it was sent.",
+    "已核对，请手动继续。": "Checked. Resume when you are ready.",
+    "这条队首的请求已经发出，请等待官网回执。": "The request for this message was already sent. Wait for ChatGPT to confirm.",
+    "草稿已变化，请核对先前的队首。": "The draft changed. Check the previous queued message.",
+    "检测到手动提交，已撤回准备中的队首。": "You sent something yourself, so the message being prepared went back to the queue.",
+    "队首请求已发出，正在等待官网回执。": "The queued message was sent. Waiting for ChatGPT to confirm.",
+    "请核对当前轮次和官网发送按钮。": "Check the current reply and ChatGPT’s send button.",
+    "检测到新的输入，队列已暂停。": "You started typing, so the queue is paused.",
+    "本次发送已取消，队首已保留。": "Sending was cancelled. The message is still in the queue.",
+    "输入框、档位或轮次已变化，请核对草稿和队首。": "The message box, level or reply changed. Check your draft and the queue.",
+    官网发送控件: "ChatGPT send button",
+    "已识别活动输入框的原生控件。": "Found the send button of the active message box.",
+    "提交前官网按钮已失效，队首已保留。": "ChatGPT’s button stopped working before sending. The message is still in the queue.",
+    队列发送: "Queue sending",
+    "提交结果不明，请核对官网。": "It is not clear whether this was sent. Check ChatGPT.",
+    "未能完成准备，请核对草稿。": "Could not get the message ready. Check your draft.",
+    "当前模型没有明确的原生插话入口。": "The current model has no clear way to steer.",
+    "未能确认发送按钮或草稿已变化，队首已保留。": "The send button could not be confirmed or the draft changed. The message is still in the queue.",
+    "{0}维护位置为 {1}。": "{0} See {1}.",
+    "已切换会话。回来后请核对并点继续。": "You switched chats. Check the queue and resume when you are back.",
+    "功能已停用过，请核对队列后继续。": "This feature was turned off for a while. Check the queue, then resume.",
+    "已请求停止，队列暂缓。": "Stop requested. The queue is on hold.",
+    "正在从所选回复打开分支…": "Opening a branch from the selected reply…",
+    "已取消分支，此标签显示原对话。": "Branch cancelled. This tab shows the original chat.",
+    对话分支: "Chat branch",
+    "已从原回复在新标签打开分支。": "Opened the branch from the original reply in a new tab.",
+    "已点选官网分支，请查看此标签里的官网提示。": "ChatGPT’s branch command was clicked. Check this tab for its message.",
+    "未能定位到这条回复的分支菜单，原对话仍在原标签。": "Could not find the branch menu for this reply. The original chat is still in its tab.",
+    "无法操作这条回复的官网分支菜单。": "Could not use the branch menu for this reply.",
+    "打开分支时官网控件发生变化，原对话仍在原标签。": "ChatGPT’s controls changed while the branch was opening. The original chat is still in its tab.",
+    "无法在新标签打开分支。": "Could not open the branch in a new tab.",
+    在新标签打开对话分支: "Open branches in a new tab",
+    "点回复菜单里的 Branch in new chat，分支在新标签打开，原对话留在原处。": "“Branch in new chat” in the reply menu opens in a new tab, and the original chat stays where it is.",
+    "无法读取新标签的分支信息。": "Could not read the branch details for the new tab.",
+    "这段对话还没有可以在新标签打开的来源地址。": "This chat has no address yet that can be opened in a new tab.",
+    干净链接: "Clean links",
+    "去掉回复和来源链接里的跟踪参数（如 utm_source=chatgpt.com），点开和复制都是干净的网址。": "Removes tracking parameters such as utm_source=chatgpt.com from links in replies and sources, whether you open or copy them.",
+    消息复制与打开: "Copying and opening messages",
+    "浏览器限制了 {0} 的替换，普通链接仍按官网处理": "The browser does not allow {0} to be replaced. Regular links work as usual",
+    "Dot 头像靠左": "Dot avatar on the left",
+    "Dot 的头像默认压在正文中间。改为停在左侧空白处，思考和工作时高亮。": "Dot’s avatar normally covers the middle of the text. This moves it to the empty space on the left and highlights it while Dot is thinking or working.",
+    屏幕外内容不占性能: "Skip content outside the screen",
+    "滚出屏幕的工具卡片暂停绘制，长对话滚动更顺。滚回来时自动恢复。": "Tool cards that are scrolled out of view are not drawn, so long chats scroll more smoothly. They come back when you scroll to them.",
+    "这条首发消息没有上一级消息。官网无法在原对话保存另一个版本。修改保留在这里，可以继续编辑或复制。": "This first message has nothing before it, so ChatGPT cannot save another version in this chat. Your changes stay here for you to edit or copy.",
+    用官网完整历史打开这条消息: "Open this message in the full history",
+    "暂时没有读到这条消息的原始位置，可以用消息下方的链接重新定位。": "The original position of this message could not be read. Use the link below it to find it again.",
+    历史父消息: "Previous message in history",
+    "官网历史数据暂时无法识别。": "ChatGPT’s history data could not be read right now.",
+    "官网提交的位置和所编辑的消息不一致，这次编辑已暂停。": "ChatGPT’s position does not match the message you are editing, so this edit is on hold.",
+    "官网未完成本次完整历史读取。": "ChatGPT did not finish loading the full history.",
+    历史编辑与分批加载: "History editing and loading",
+    "往上翻旧对话时一次多载入一些，少等几次。编辑较早的消息时先核对位置，避免接错地方。": "Loads more messages at a time when you scroll up in older chats. Checks the position before you edit an older message, so the change ends up in the right place.",
+    精简回复操作栏: "Simpler reply toolbar",
+    "回复下面只留复制和“…”，并直接显示回复时间。": "Keeps only Copy and “…” below replies and shows the reply time.",
+    搜索默认选聊天: "Search chats first",
+    "打开官网全局搜索后默认查找聊天，本次搜索可随时改选全部或其他分类。": "ChatGPT’s search starts with Chats selected. You can still switch to All or another category.",
+    侧栏默认收起: "Start with the sidebar closed",
+    "打开网页或回到首页时收起侧栏，误点左边图标列的空白处也不会展开。点最上面的图标展开后会一直保持。": "Closes the sidebar when you open the site or return to the home page. Clicking empty space in the icon column no longer opens it. Use the top icon to open it, and it stays open.",
+    错误: "Error",
+    待观察: "Not checked yet",
+    正常: "OK",
+    异常: "Problem",
+    检查历史: "History",
+    官网体检: "ChatGPT page checks",
+    最近错误: "Recent errors",
+    "尚未收到官网检查结果。": "No check results yet.",
+    "本页尚无错误。": "No errors on this page.",
+    "尚无检查历史。": "No history yet.",
+    "查看检查历史（{0}）": "Show history ({0})",
+    工具箱设置: "Toolbox settings",
+    关闭: "Close",
+    "启动失败，可在诊断页查看。": "Could not start. See Diagnostics.",
+    "尚无已登记的功能。": "There are no features yet.",
+    "组合键格式有误，请重新录制或用逗号分隔多个组合键。": "This shortcut is not valid. Record it again, or separate several with commas.",
+    "请输入符合范围和步长的数值。": "Enter a number within the allowed range and step.",
+    录制快捷键: "Record shortcut",
+    "按下组合键…": "Press the keys…",
+    "按 Esc 取消。录制结果会替换输入框中的快捷键。": "Press Esc to cancel. The new shortcut replaces what is in the box.",
+    推理强度: "Effort level",
+    "Prompt 快捷键": "Prompt shortcuts",
+    发送与排队: "Sending and queue",
+    工具箱快捷键: "Toolbox shortcuts",
+    "开关立即保存，修改组合后点保存。": "Switches are saved right away. Press Save after you change a shortcut.",
+    其他工具箱设置: "Other toolbox settings",
+    恢复默认: "Reset",
+    "已恢复默认值。": "Reset to default.",
+    "保存失败：{0}": "Could not save: {0}",
+    "已保存。": "Saved.",
+    "其他标签页已更新。保存将采用这里的内容。": "Another tab changed this. Saving uses what is here.",
+    "当前功能没有可编辑的偏好设置。": "There are no settings to edit.",
+    "这个组合已经在列表中。": "This shortcut is already in the list.",
+    添加: "Add",
+    已启用: "On",
+    已关闭: "Off",
+    "移除 {0}": "Remove {0}",
+    "编辑 Prompt": "Edit prompt",
+    "保存 Prompt": "Save prompt",
+    功能: "Features",
+    快捷键与偏好: "Shortcuts and options",
+    诊断: "Diagnostics",
+    设置分类: "Settings sections",
+    当前输入框没有可用的照片附件入口: "This message box has no photo input",
+    "当前账号、快捷键设置或功能状态已变化": "The account, shortcut settings or feature state has changed",
+    快捷键设置已关闭: "The shortcut settings were closed",
+    "官网尚未确认新绑定，请检查当前行": "ChatGPT has not confirmed the new shortcut. Check this row",
+    官网没有提供预期的录制控件: "ChatGPT did not show the expected record control",
+    按键录制已失去焦点: "Shortcut recording lost focus",
+    官网快捷键已在其他位置更改: "The ChatGPT shortcut was changed somewhere else",
+    官网没有提供预期的清除控件: "ChatGPT did not show the expected clear control",
+    清除后的快捷键与预期不同: "The shortcut after clearing is not what was expected",
+    官网没有确认清空原组合: "ChatGPT did not confirm that the shortcut was cleared",
+    官网显示的组合与预期不同: "The shortcut shown by ChatGPT is not what was expected",
+    用户消息: "Your message",
+    助手回复: "Reply",
+    "[工具箱·发送观察]": "[Toolbox · send watcher]",
+    "模型预设的发前核验未完成。": "The model preset could not be checked before sending.",
+    "模型预设无法核实，请切回官网档位后重试。": "The model preset could not be confirmed. Switch back to a ChatGPT level and try again.",
+    "流副本已失效，读取器将在结束时释放。": "The stream copy is no longer valid. Its reader is released at the end.",
+    "网页请求信息不可读取，本次观察已跳过。": "The page request could not be read, so it was not tracked.",
+    "官网响应信息不可读取，本次状态保持未知。": "The response could not be read. Its status stays unknown.",
+    "流副本已失效。": "The stream copy is no longer valid.",
+    "观察回调未完成，官网请求已照常处理。": "A watcher callback did not finish. The ChatGPT request went ahead as usual.",
+    "未能通知本地发送已暂停。": "Could not report that sending was paused locally.",
+    "[工具箱·发送观察] 诊断监听不可用": "[Toolbox · send watcher] Diagnostics are not available"
+  };
+
+  // core/i18n.ts
+  var LANGUAGE_KEY = "toolbox.language";
+  var PAGE_LANGUAGE_KEY = "toolbox.page-language";
+  var LANGUAGE_CHOICES = [
+    ["auto", "自动 / Auto"],
+    ["zh", "中文"],
+    ["en", "English"]
+  ];
+  var LANGUAGE_CHANGED = "刷新网页后生效 / Reload the page to apply";
+  var current = "zh";
+  function setLanguage(language) {
+    current = language;
+  }
+  function pickLanguage(saved2, ...pages) {
+    if (saved2 === "zh" || saved2 === "en") return saved2;
+    const page = pages.find((lang) => typeof lang === "string" && lang !== "");
+    return /^zh\b/i.test(String(page)) ? "zh" : "en";
+  }
+  var locale = () => current === "en" ? "en-US" : "zh-CN";
+  function tr(text, ...values) {
+    const phrase = current === "en" ? EN[text] : text;
+    if (!values.length) return phrase;
+    return phrase.replace(/\{(\d)\}/g, (_, index) => String(values[Number(index)]));
+  }
+
   // core/gm.ts
-  function openChildTab(win, url) {
-    if (url.origin !== win.location.origin || url.protocol !== "https:")
-      throw new Error("分支地址不属于当前站点");
+  function openChildTab(win2, url) {
+    if (url.origin !== win2.location.origin || url.protocol !== "https:")
+      throw new Error(tr("分支地址不属于当前站点"));
     if (typeof GM_openInTab === "function") {
       GM_openInTab(url.href, { active: true, insert: true, setParent: true });
       return;
     }
-    const child = win.open("about:blank", "_blank");
-    if (!child) throw new Error("浏览器未能打开新标签");
+    const child = win2.open("about:blank", "_blank");
+    if (!child) throw new Error(tr("浏览器未能打开新标签"));
     child.opener = null;
     child.location.replace(url.href);
   }
-  function openStorage(win) {
+  function openStorage(win2) {
     if (typeof GM_getValue === "function" && typeof GM_setValue === "function") {
       return {
         read: (key2) => GM_getValue(key2),
@@ -48,7 +529,7 @@
       };
     }
     const name = (key2) => "chatgpt-toolbox:settings:" + key2;
-    const storage = win.localStorage;
+    const storage = win2.localStorage;
     return {
       read(key2) {
         const raw = storage.getItem(name(key2));
@@ -56,7 +537,7 @@
       },
       write(key2, value) {
         const raw = JSON.stringify(value);
-        if (raw === void 0) throw new TypeError("设置值不能保存为 JSON");
+        if (raw === void 0) throw new TypeError(tr("设置值不能保存为 JSON"));
         storage.setItem(name(key2), raw);
       },
       observe(key2, change) {
@@ -64,8 +545,8 @@
           if (event.storageArea === storage && (event.key === name(key2) || event.key === null))
             change();
         };
-        win.addEventListener("storage", onChange);
-        return () => win.removeEventListener("storage", onChange);
+        win2.addEventListener("storage", onChange);
+        return () => win2.removeEventListener("storage", onChange);
       }
     };
   }
@@ -77,7 +558,7 @@
   function publicImageUrl(raw) {
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.host !== "pbs.twimg.com" || url.username || url.password || !/^\/media\/[^/]+$/.test(url.pathname)) {
-      throw new Error("请直接拖入 X 的公开图片");
+      throw new Error(tr("请直接拖入 X 的公开图片"));
     }
     url.hash = "";
     return url;
@@ -90,13 +571,13 @@
         return;
       }
       if (typeof GM_xmlhttpRequest !== "function") {
-        reject(new Error("油猴尚未提供 X 图片读取权限"));
+        reject(new Error(tr("油猴尚未提供 X 图片读取权限")));
         return;
       }
       let request;
       const abort = () => {
         request?.abort();
-        reject(signal.reason ?? new DOMException("已取消读取图片", "AbortError"));
+        reject(signal.reason ?? new DOMException(tr("已取消读取图片"), "AbortError"));
       };
       const finish = () => signal.removeEventListener("abort", abort);
       signal.addEventListener("abort", abort, { once: true });
@@ -112,10 +593,10 @@
             finish();
             try {
               if (result.finalUrl && publicImageUrl(result.finalUrl).href !== url.href) {
-                throw new Error("图片地址发生重定向");
+                throw new Error(tr("图片地址发生重定向"));
               }
               if (result.status < 200 || result.status >= 300 || !result.response?.type.startsWith("image/")) {
-                throw new Error("图片服务器没有返回可用图片");
+                throw new Error(tr("图片服务器没有返回可用图片"));
               }
               resolve(result.response);
             } catch (error) {
@@ -124,15 +605,15 @@
           },
           onerror() {
             finish();
-            reject(new Error("无法读取 X 的公开图片"));
+            reject(new Error(tr("无法读取 X 的公开图片")));
           },
           ontimeout() {
             finish();
-            reject(new Error("读取 X 图片超时"));
+            reject(new Error(tr("读取 X 图片超时")));
           },
           onabort() {
             finish();
-            reject(signal.reason ?? new DOMException("已取消读取图片", "AbortError"));
+            reject(signal.reason ?? new DOMException(tr("已取消读取图片"), "AbortError"));
           }
         });
       } catch (error) {
@@ -140,6 +621,25 @@
         reject(error);
       }
     });
+  }
+
+  // core/language.ts
+  var win = typeof unsafeWindow === "undefined" ? window : unsafeWindow;
+  if (win.location.hostname === "chatgpt.com") {
+    const { document: doc } = win;
+    const storage = openStorage(win);
+    const pageLanguage = () => doc.documentElement?.lang ?? "";
+    const last = storage.read(PAGE_LANGUAGE_KEY);
+    setLanguage(
+      pickLanguage(storage.read(LANGUAGE_KEY), pageLanguage(), last, win.navigator.language)
+    );
+    const remember = () => {
+      const lang = pageLanguage();
+      if (lang && lang !== last) storage.write(PAGE_LANGUAGE_KEY, lang);
+    };
+    if (doc.readyState === "loading")
+      doc.addEventListener("DOMContentLoaded", remember, { once: true });
+    else remember();
   }
 
   // core/journal.ts
@@ -307,7 +807,7 @@
     const { settings, root, journal, announce } = options;
     const slots = /* @__PURE__ */ new Map();
     for (const feature2 of features3) {
-      if (slots.has(feature2.id)) throw new Error("重复的工具箱功能编号：" + feature2.id);
+      if (slots.has(feature2.id)) throw new Error(tr("重复的工具箱功能编号：{0}", feature2.id));
       slots.set(feature2.id, { feature: feature2, enabled: false, state: "off" });
     }
     function start3() {
@@ -321,7 +821,7 @@
           update();
         } catch (error) {
           slot.state = "failed";
-          journal.report(slot.feature.id, "读取功能设置", errorText(error));
+          journal.report(slot.feature.id, tr("读取功能设置"), errorText(error));
         }
       }
     }
@@ -330,8 +830,8 @@
       try {
         settings.set(switchKey(id), enabled2);
       } catch (error) {
-        journal.report(id, "保存功能开关", errorText(error));
-        announce("保存功能开关失败，请查看诊断。");
+        journal.report(id, tr("保存功能开关"), errorText(error));
+        announce(tr("保存功能开关失败，请查看诊断。"));
       }
     }
     return {
@@ -377,12 +877,12 @@
     const action2 = slot.feature.actions?.find(({ id }) => id === actionId);
     if (!action2) return;
     if (!slot.context || slot.state !== "on") {
-      options.announce("请先开启「" + slot.feature.name + "」。");
+      options.announce(tr("请先开启「{0}」。", slot.feature.name));
       return;
     }
     const failed = (error) => {
       options.journal.report(slot.feature.id, action2.label, errorText(error));
-      options.announce("「" + action2.label + "」未完成，详见诊断。");
+      options.announce(tr("「{0}」未完成，详见诊断。", action2.label));
     };
     try {
       void Promise.resolve(action2.run(slot.context)).catch(failed);
@@ -398,21 +898,21 @@
     previous?.end();
   }
   function startSlot(slot, options) {
-    const { win, journal, settings, announce } = options;
+    const { win: win2, journal, settings, announce } = options;
     const { id } = slot.feature;
     const scope = createScope(
-      () => new win.AbortController(),
-      (error) => journal.report(id, "功能清理", errorText(error))
+      () => new win2.AbortController(),
+      (error) => journal.report(id, tr("功能清理"), errorText(error))
     );
     const context = {
-      win,
-      doc: win.document,
+      win: win2,
+      doc: win2.document,
       signal: scope.signal,
       onCleanup: scope.own,
       settings: scopedSettings(
         settings,
         scope,
-        (error) => journal.report(id, "设置变更", errorText(error))
+        (error) => journal.report(id, tr("设置变更"), errorText(error))
       ),
       notify: (message) => {
         if (!scope.signal.aborted) announce(message);
@@ -435,7 +935,7 @@
         stopSlot(slot);
         slot.state = "failed";
       } else scope.end();
-      journal.report(id, "启动", errorText(error));
+      journal.report(id, tr("启动"), errorText(error));
     }
   }
 
@@ -452,10 +952,8 @@
       const install = () => {
         const enabled2 = api.settings.get(key2, fallback);
         remove();
-        remove = addMenu(
-          label4 + "：" + (enabled2 ? "已开启 → 关闭" : "已关闭 → 开启"),
-          () => set(!api.settings.get(key2, fallback))
-        );
+        const text = enabled2 ? tr("{0}：已开启 → 关闭", label4) : tr("{0}：已关闭 → 开启", label4);
+        remove = addMenu(text, () => set(!api.settings.get(key2, fallback)));
       };
       install();
       root.own(api.settings.watch(key2, install));
@@ -481,7 +979,7 @@
         );
       }
     }
-    root.own(addMenu("工具箱设置与诊断…", panel));
+    root.own(addMenu(tr("工具箱设置与诊断…"), panel));
   }
 
   // core/theme.ts
@@ -550,7 +1048,7 @@
   }
 
   // panel/diagnostics.ts
-  var clock = new Intl.DateTimeFormat("zh-CN", {
+  var clock = new Intl.DateTimeFormat(locale(), {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -561,7 +1059,7 @@
   function recordRow(doc, entry, names) {
     const row = element(doc, "li", "", "record");
     const isError = entry.kind === "error";
-    const status = isError ? "错误" : entry.ok === null ? "待观察" : entry.ok ? "正常" : "异常";
+    const status = isError ? tr("错误") : entry.ok === null ? tr("待观察") : entry.ok ? tr("正常") : tr("异常");
     const badge = element(doc, "span", status, "record-status");
     badge.dataset.tone = isError || entry.ok === false ? "bad" : entry.ok === true ? "good" : "idle";
     const area = names.get(entry.feature) ?? entry.feature;
@@ -580,30 +1078,30 @@
     const latest = element(doc, "ul", "", "records");
     const errors = element(doc, "ul", "", "records");
     const details = element(doc, "details");
-    const summary = element(doc, "summary", "检查历史");
+    const summary = element(doc, "summary", tr("检查历史"));
     const history2 = element(doc, "ol", "", "records");
     details.append(summary, history2);
     parent.append(
-      element(doc, "h2", "官网体检"),
+      element(doc, "h2", tr("官网体检")),
       latest,
       details,
-      element(doc, "h2", "最近错误"),
+      element(doc, "h2", tr("最近错误")),
       errors
     );
     return () => {
       const names = new Map(api.features().map(({ id, name }) => [id, name]));
       const log = api.log();
       const checks = log.filter((entry) => entry.kind === "diagnosis");
-      fill(doc, latest, api.diagnostics(), names, "尚未收到官网检查结果。");
+      fill(doc, latest, api.diagnostics(), names, tr("尚未收到官网检查结果。"));
       fill(
         doc,
         errors,
         log.filter((entry) => entry.kind === "error"),
         names,
-        "本页尚无错误。"
+        tr("本页尚无错误。")
       );
-      fill(doc, history2, checks, names, "尚无检查历史。");
-      summary.textContent = "查看检查历史（" + checks.length + "）";
+      fill(doc, history2, checks, names, tr("尚无检查历史。"));
+      summary.textContent = tr("查看检查历史（{0}）", checks.length);
       details.hidden = checks.length === 0;
     };
   }
@@ -620,7 +1118,7 @@
     label4.append(name, input2);
     const description = element(doc, "p", "", "description");
     description.id = "toolbox-detail-" + id;
-    const failure = element(doc, "p", "启动失败，可在诊断页查看。", "failure");
+    const failure = element(doc, "p", tr("启动失败，可在诊断页查看。"), "failure");
     failure.id = "toolbox-failure-" + id;
     const actions2 = element(doc, "div", "", "actions");
     row.append(label4, description, failure, actions2);
@@ -662,7 +1160,7 @@
   }
   function featureList(doc, api, parent, close2) {
     const list = element(doc, "ul", "", "feature-list");
-    const empty = element(doc, "p", "尚无已登记的功能。", "empty");
+    const empty = element(doc, "p", tr("尚无已登记的功能。"), "empty");
     parent.append(list, empty);
     const rows = /* @__PURE__ */ new Map();
     return () => {
@@ -688,6 +1186,23 @@
       }
       empty.hidden = features3.length > 0;
     };
+  }
+
+  // panel/language.ts
+  function languagePicker(doc, settings, tell) {
+    const select = element(doc, "select", "", "language");
+    select.setAttribute("aria-label", "语言 / Language");
+    for (const [value, name] of LANGUAGE_CHOICES) {
+      const option = element(doc, "option", name);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = settings.get(LANGUAGE_KEY, "auto");
+    select.addEventListener("change", () => {
+      settings.set(LANGUAGE_KEY, select.value);
+      tell(LANGUAGE_CHANGED);
+    });
+    return select;
   }
 
   // core/shortcuts.ts
@@ -894,12 +1409,12 @@
     const draft = readDraft(input2);
     if (field.kind === "shortcut") {
       const value = draft.trim() ? parseChordLabel(draft) : "";
-      return value === null ? { error: "组合键格式有误，请重新录制或用逗号分隔多个组合键。" } : { value };
+      return value === null ? { error: tr("组合键格式有误，请重新录制或用逗号分隔多个组合键。") } : { value };
     }
     if (field.kind === "number") {
       const value = Number(draft);
       if (!draft.trim() || !Number.isFinite(value) || !input2.validity.valid) {
-        return { error: "请输入符合范围和步长的数值。" };
+        return { error: tr("请输入符合范围和步长的数值。") };
       }
       return { value };
     }
@@ -908,16 +1423,16 @@
   }
   function shortcutRecorder(doc, input2, changed, message) {
     let recording = false;
-    const control2 = button(doc, "录制快捷键", () => {
+    const control2 = button(doc, tr("录制快捷键"), () => {
       recording = !recording;
       display();
       if (recording) control2.focus();
     });
     function display() {
       setShortcutRecorder(control2, recording ? accept : null);
-      control2.textContent = recording ? "按下组合键…" : "录制快捷键";
+      control2.textContent = recording ? tr("按下组合键…") : tr("录制快捷键");
       control2.setAttribute("aria-pressed", String(recording));
-      message(recording ? "按 Esc 取消。录制结果会替换输入框中的快捷键。" : "");
+      message(recording ? tr("按 Esc 取消。录制结果会替换输入框中的快捷键。") : "");
     }
     function accept(chord2) {
       writeDraft(input2, chord2);
@@ -964,7 +1479,7 @@
     status.id = input2.id + "-status";
     status.setAttribute("role", "status");
     input2.setAttribute("aria-describedby", description.id + " " + status.id);
-    const save = element(doc, "button", "保存");
+    const save = element(doc, "button", tr("保存"));
     save.type = "submit";
     const operations = element(doc, "div", "", "actions");
     node.append(label4, description, input2, operations);
@@ -972,7 +1487,7 @@
   }
   function fieldEditor(doc, field, settings, drafts, index) {
     const { node, input: input2, status, save, operations } = makeForm(doc, field, index);
-    const reset = button(doc, "恢复默认", () => commit(field.defaultValue, "已恢复默认值。"));
+    const reset = button(doc, tr("恢复默认"), () => commit(field.defaultValue, tr("已恢复默认值。")));
     let stored = String(settings.get(field.key, field.defaultValue));
     if (drafts.get(field.key) === stored) drafts.delete(field.key);
     writeDraft(input2, drafts.get(field.key) ?? stored);
@@ -998,7 +1513,10 @@
         status.textContent = success;
         updateButtons();
       } catch (error) {
-        status.textContent = "保存失败：" + (error instanceof Error ? error.message : String(error));
+        status.textContent = tr(
+          "保存失败：{0}",
+          error instanceof Error ? error.message : String(error)
+        );
       }
     }
     node.addEventListener("submit", (event) => {
@@ -1008,7 +1526,7 @@
         status.textContent = result.error;
         input2.setAttribute("aria-invalid", "true");
         input2.focus();
-      } else commit(result.value, "已保存。");
+      } else commit(result.value, tr("已保存。"));
     });
     input2.addEventListener("input", changed);
     input2.addEventListener("change", changed);
@@ -1027,7 +1545,7 @@
       stored = next;
       if (!drafts.has(field.key)) writeDraft(input2, stored);
       else if (readDraft(input2) === stored) drafts.delete(field.key);
-      else status.textContent = "其他标签页已更新。保存将采用这里的内容。";
+      else status.textContent = tr("其他标签页已更新。保存将采用这里的内容。");
       updateButtons();
     });
     return { node, stop };
@@ -1035,7 +1553,7 @@
   function settingsView(doc, api, parent, drafts) {
     const rows = /* @__PURE__ */ new Map();
     const groups2 = /* @__PURE__ */ new Map();
-    const empty = element(doc, "p", "当前功能没有可编辑的偏好设置。", "empty");
+    const empty = element(doc, "p", tr("当前功能没有可编辑的偏好设置。"), "empty");
     parent.append(empty);
     let index = 0;
     function refresh() {
@@ -1076,20 +1594,20 @@
   }
 
   // panel/tabs.ts
-  var titles = ["功能", "快捷键与偏好", "诊断"];
+  var titles = [tr("功能"), tr("快捷键与偏好"), tr("诊断")];
   function panelTabs(doc) {
     const bar = element(doc, "div", "", "tabs");
     bar.setAttribute("role", "tablist");
-    bar.setAttribute("aria-label", "设置分类");
+    bar.setAttribute("aria-label", tr("设置分类"));
     const views = [];
     const buttons = [];
-    let current = 0;
+    let current2 = 0;
     let refresh = () => {
     };
     function select(index, focus) {
-      current = index;
+      current2 = index;
       for (const [i, tab] of buttons.entries()) {
-        const selected = i === current;
+        const selected = i === current2;
         tab.tabIndex = selected ? 0 : -1;
         tab.setAttribute("aria-selected", String(selected));
         views[i].hidden = !selected;
@@ -1128,28 +1646,37 @@
       bar,
       views,
       get current() {
-        return current;
+        return current2;
       },
       start(callback) {
         refresh = callback;
         select(0, true);
       },
       openPreferences() {
-        if (current !== 1) select(1, true);
+        if (current2 !== 1) select(1, true);
       }
     };
   }
 
   // panel/dialog.ts
-  function openDialog(win, root, api, drafts, onClose) {
-    const doc = win.document;
+  function openDialog(win2, root, api, drafts, onClose) {
+    const doc = win2.document;
     const dialog = element(doc, "dialog");
     dialog.id = "toolbox-settings";
     dialog.setAttribute("aria-labelledby", "toolbox-settings-title");
     const header = element(doc, "header");
-    const title = element(doc, "h1", "工具箱设置");
+    const title = element(doc, "h1", tr("工具箱设置"));
     title.id = "toolbox-settings-title";
-    header.append(title, element(doc, "span", api.version, "version"), button(doc, "关闭", close2));
+    const language = languagePicker(doc, api.settings, (message) => {
+      status.textContent = message;
+      status.hidden = false;
+    });
+    header.append(
+      title,
+      element(doc, "span", api.version, "version"),
+      language,
+      button(doc, tr("关闭"), close2)
+    );
     const tabs = panelTabs(doc);
     const status = element(doc, "p", "", "panel-status");
     status.setAttribute("role", "status");
@@ -1168,7 +1695,7 @@
     let frame = null;
     const stop = api.subscribe(() => {
       if (disposed || frame !== null) return;
-      frame = win.requestAnimationFrame(() => {
+      frame = win2.requestAnimationFrame(() => {
         frame = null;
         update();
       });
@@ -1178,7 +1705,7 @@
       disposed = true;
       stop();
       preferences.stop();
-      if (frame !== null) win.cancelAnimationFrame(frame);
+      if (frame !== null) win2.cancelAnimationFrame(frame);
       if (dialog.open) dialog.close();
       dialog.remove();
       onClose();
@@ -1202,17 +1729,17 @@
   }
 
   // panel/panel.css
-  var panel_default = ":host {\n  all: initial;\n  display: block;\n  height: 0;\n  color-scheme: inherit;\n  --paper: Canvas;\n  --ink: CanvasText;\n  --soft-ink: color-mix(in srgb, CanvasText 70%, Canvas);\n  --line: color-mix(in srgb, CanvasText 17%, Canvas);\n  --wash: color-mix(in srgb, CanvasText 5%, Canvas);\n  --accent: var(--cgt-accent);\n  --bad: light-dark(#a33935, #ff9b94);\n  font:\n    14px/1.5 Inter,\n    system-ui,\n    -apple-system,\n    'PingFang SC',\n    sans-serif;\n  color: var(--ink);\n}\n\n* {\n  box-sizing: border-box;\n}\n[hidden] {\n  display: none !important;\n}\n:is(h1, h2, p, ul, ol) {\n  margin: 0;\n}\n:is(button, input, select, textarea) {\n  font: inherit;\n  color: inherit;\n}\nbutton,\nselect,\nsummary,\ninput[type='checkbox'] {\n  cursor: pointer;\n}\nbutton {\n  border: 1px solid var(--line);\n  border-radius: 7px;\n  padding: 0.3rem 0.65rem;\n  background: var(--paper);\n}\nbutton:hover:enabled {\n  background: var(--wash);\n}\nbutton:disabled {\n  opacity: 0.52;\n  cursor: default;\n}\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n/* 顶部居中，和官网自己的提示同一个位置，不挡输入框和正文。 */\n.toast {\n  position: fixed;\n  top: 60px;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 2147483646;\n  width: max-content;\n  max-width: min(26rem, calc(100vw - 24px));\n  padding: 0.55rem 0.95rem;\n  border: 1px solid var(--line);\n  border-radius: 18px;\n  background: var(--paper);\n  color: var(--ink);\n  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);\n  overflow-wrap: anywhere;\n  pointer-events: none;\n}\n\ndialog {\n  width: min(38rem, calc(100vw - 24px));\n  max-height: min(46rem, calc(100dvh - 32px));\n  padding: 0;\n  border: 1px solid var(--line);\n  border-radius: 16px;\n  background: var(--paper);\n  color: var(--ink);\n  box-shadow: 0 18px 70px #0004;\n  overflow: hidden;\n}\ndialog[open] {\n  display: flex;\n  flex-direction: column;\n}\ndialog::backdrop {\n  background: rgb(0 0 0 / 40%);\n}\nheader {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 17px 20px 10px;\n}\nh1 {\n  font-size: 19px;\n  letter-spacing: -0.025em;\n}\nh2,\nlegend {\n  font-size: 15px;\n  font-weight: 650;\n}\nheader > button {\n  margin-left: auto;\n}\n.version,\n.description,\n.empty,\n.field-status,\ntime {\n  font-size: 12px;\n  color: var(--soft-ink);\n}\n.tabs {\n  display: flex;\n  gap: 3px;\n  padding: 0 14px;\n  border-bottom: 1px solid var(--line);\n}\n.tabs button {\n  border: 0;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n  padding: 8px 10px;\n}\n.tabs button:focus-visible {\n  outline-offset: -3px;\n  border-radius: 7px;\n}\n.tabs button[aria-selected='true'] {\n  color: var(--accent);\n  border-bottom-color: currentColor;\n  font-weight: 650;\n}\n.tab-content {\n  overflow: auto;\n  overscroll-behavior: contain;\n  min-height: 9rem;\n  padding: 6px 20px 18px;\n}\n.tab-content:focus-visible {\n  outline-offset: -3px;\n}\n.panel-status {\n  margin: 10px 20px 0;\n  color: var(--accent);\n}\n.feature-list,\n.records {\n  list-style: none;\n  padding: 0;\n}\n.feature,\n.field,\n.record {\n  padding: 0.8rem 0;\n  border-bottom: 1px solid var(--line);\n}\n.feature:last-child,\n.field:last-child,\n.record:last-child {\n  border-bottom: 0;\n}\n.switch-row {\n  display: flex;\n  gap: 16px;\n  align-items: center;\n  justify-content: space-between;\n  cursor: pointer;\n}\n.feature-name,\n.field > label {\n  font-weight: 600;\n}\ninput[type='checkbox'] {\n  width: 17px;\n  height: 17px;\n  margin: 0;\n  accent-color: var(--accent);\n}\n.description,\n.failure {\n  margin-top: 3px;\n}\n.failure,\n[data-tone='bad'] {\n  color: var(--bad);\n}\n.actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 7px;\n  margin-top: 8px;\n}\n.actions button {\n  font-size: 12px;\n}\nfieldset {\n  min-width: 0;\n  margin: 14px 0 20px;\n  padding: 0;\n  border: 0;\n}\nlegend,\nh2 {\n  color: var(--accent);\n  padding: 0;\n}\n.field {\n  display: grid;\n  gap: 3px;\n}\n.field > :is(input, textarea, select) {\n  width: 100%;\n  min-width: 0;\n  margin-top: 3px;\n  padding: 6px 9px;\n  background: var(--paper);\n  border: 1px solid var(--line);\n  border-radius: 7px;\n}\n.field > input[type='checkbox'] {\n  width: 17px;\n  padding: 0;\n}\n.field textarea {\n  resize: vertical;\n  min-height: 4.6rem;\n}\n.field [aria-invalid='true'] {\n  border-color: var(--bad);\n}\n.field-status,\n.record p,\n.record strong {\n  overflow-wrap: anywhere;\n}\ndetails,\n.tab-content > h2 {\n  margin-top: 14px;\n}\nsummary {\n  font-weight: 550;\n}\n.record {\n  display: grid;\n  grid-template-columns: auto 1fr auto;\n  align-items: baseline;\n  gap: 3px 7px;\n}\n.record strong {\n  font-size: 13px;\n}\n.record-status {\n  font-size: 12px;\n}\n.record p {\n  grid-column: 2 / -1;\n  white-space: pre-wrap;\n  font-size: 12px;\n}\n.record [data-tone='good'] {\n  color: var(--accent);\n}\n.record [data-tone='idle'] {\n  color: var(--soft-ink);\n}\ntime {\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.empty {\n  padding: 9px 0;\n}\n@media (max-width: 440px) {\n  header {\n    padding-inline: 14px;\n  }\n  .tab-content {\n    padding-inline: 14px;\n  }\n  .record {\n    grid-template-columns: auto 1fr;\n  }\n  .record time {\n    grid-column: 2;\n  }\n}\n";
+  var panel_default = ":host {\n  all: initial;\n  display: block;\n  height: 0;\n  color-scheme: inherit;\n  --paper: Canvas;\n  --ink: CanvasText;\n  --soft-ink: color-mix(in srgb, CanvasText 70%, Canvas);\n  --line: color-mix(in srgb, CanvasText 17%, Canvas);\n  --wash: color-mix(in srgb, CanvasText 5%, Canvas);\n  --accent: var(--cgt-accent);\n  --bad: light-dark(#a33935, #ff9b94);\n  font:\n    14px/1.5 Inter,\n    system-ui,\n    -apple-system,\n    'PingFang SC',\n    sans-serif;\n  color: var(--ink);\n}\n\n* {\n  box-sizing: border-box;\n}\n[hidden] {\n  display: none !important;\n}\n:is(h1, h2, p, ul, ol) {\n  margin: 0;\n}\n:is(button, input, select, textarea) {\n  font: inherit;\n  color: inherit;\n}\nbutton,\nselect,\nsummary,\ninput[type='checkbox'] {\n  cursor: pointer;\n}\nbutton {\n  border: 1px solid var(--line);\n  border-radius: 7px;\n  padding: 0.3rem 0.65rem;\n  background: var(--paper);\n}\nbutton:hover:enabled {\n  background: var(--wash);\n}\nbutton:disabled {\n  opacity: 0.52;\n  cursor: default;\n}\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n/* 顶部居中，和官网自己的提示同一个位置，不挡输入框和正文。 */\n.toast {\n  position: fixed;\n  top: 60px;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 2147483646;\n  width: max-content;\n  max-width: min(26rem, calc(100vw - 24px));\n  padding: 0.55rem 0.95rem;\n  border: 1px solid var(--line);\n  border-radius: 18px;\n  background: var(--paper);\n  color: var(--ink);\n  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);\n  overflow-wrap: anywhere;\n  pointer-events: none;\n}\n\ndialog {\n  width: min(38rem, calc(100vw - 24px));\n  max-height: min(46rem, calc(100dvh - 32px));\n  padding: 0;\n  border: 1px solid var(--line);\n  border-radius: 16px;\n  background: var(--paper);\n  color: var(--ink);\n  box-shadow: 0 18px 70px #0004;\n  overflow: hidden;\n}\ndialog[open] {\n  display: flex;\n  flex-direction: column;\n}\ndialog::backdrop {\n  background: rgb(0 0 0 / 40%);\n}\nheader {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 17px 20px 10px;\n}\nh1 {\n  font-size: 19px;\n  letter-spacing: -0.025em;\n}\nh2,\nlegend {\n  font-size: 15px;\n  font-weight: 650;\n}\nheader > select {\n  margin-left: auto;\n  padding: 0.3rem 0.4rem;\n  border: 1px solid var(--line);\n  border-radius: 7px;\n  background: var(--paper);\n}\n.version,\n.description,\n.empty,\n.field-status,\ntime {\n  font-size: 12px;\n  color: var(--soft-ink);\n}\n.tabs {\n  display: flex;\n  gap: 3px;\n  padding: 0 14px;\n  border-bottom: 1px solid var(--line);\n}\n.tabs button {\n  border: 0;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n  padding: 8px 10px;\n}\n.tabs button:focus-visible {\n  outline-offset: -3px;\n  border-radius: 7px;\n}\n.tabs button[aria-selected='true'] {\n  color: var(--accent);\n  border-bottom-color: currentColor;\n  font-weight: 650;\n}\n.tab-content {\n  overflow: auto;\n  overscroll-behavior: contain;\n  min-height: 9rem;\n  padding: 6px 20px 18px;\n}\n.tab-content:focus-visible {\n  outline-offset: -3px;\n}\n.panel-status {\n  margin: 10px 20px 0;\n  color: var(--accent);\n}\n.feature-list,\n.records {\n  list-style: none;\n  padding: 0;\n}\n.feature,\n.field,\n.record {\n  padding: 0.8rem 0;\n  border-bottom: 1px solid var(--line);\n}\n.feature:last-child,\n.field:last-child,\n.record:last-child {\n  border-bottom: 0;\n}\n.switch-row {\n  display: flex;\n  gap: 16px;\n  align-items: center;\n  justify-content: space-between;\n  cursor: pointer;\n}\n.feature-name,\n.field > label {\n  font-weight: 600;\n}\ninput[type='checkbox'] {\n  width: 17px;\n  height: 17px;\n  margin: 0;\n  accent-color: var(--accent);\n}\n.description,\n.failure {\n  margin-top: 3px;\n}\n.failure,\n[data-tone='bad'] {\n  color: var(--bad);\n}\n.actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 7px;\n  margin-top: 8px;\n}\n.actions button {\n  font-size: 12px;\n}\nfieldset {\n  min-width: 0;\n  margin: 14px 0 20px;\n  padding: 0;\n  border: 0;\n}\nlegend,\nh2 {\n  color: var(--accent);\n  padding: 0;\n}\n.field {\n  display: grid;\n  gap: 3px;\n}\n.field > :is(input, textarea, select) {\n  width: 100%;\n  min-width: 0;\n  margin-top: 3px;\n  padding: 6px 9px;\n  background: var(--paper);\n  border: 1px solid var(--line);\n  border-radius: 7px;\n}\n.field > input[type='checkbox'] {\n  width: 17px;\n  padding: 0;\n}\n.field textarea {\n  resize: vertical;\n  min-height: 4.6rem;\n}\n.field [aria-invalid='true'] {\n  border-color: var(--bad);\n}\n.field-status,\n.record p,\n.record strong {\n  overflow-wrap: anywhere;\n}\ndetails,\n.tab-content > h2 {\n  margin-top: 14px;\n}\nsummary {\n  font-weight: 550;\n}\n.record {\n  display: grid;\n  grid-template-columns: auto 1fr auto;\n  align-items: baseline;\n  gap: 3px 7px;\n}\n.record strong {\n  font-size: 13px;\n}\n.record-status {\n  font-size: 12px;\n}\n.record p {\n  grid-column: 2 / -1;\n  white-space: pre-wrap;\n  font-size: 12px;\n}\n.record [data-tone='good'] {\n  color: var(--accent);\n}\n.record [data-tone='idle'] {\n  color: var(--soft-ink);\n}\ntime {\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.empty {\n  padding: 9px 0;\n}\n@media (max-width: 440px) {\n  header {\n    padding-inline: 14px;\n  }\n  .tab-content {\n    padding-inline: 14px;\n  }\n  .record {\n    grid-template-columns: auto 1fr;\n  }\n  .record time {\n    grid-column: 2;\n  }\n}\n";
 
   // panel/panel.ts
-  function entrance(win) {
-    const doc = win.document;
+  function entrance(win2) {
+    const doc = win2.document;
     const holder = element(doc, "div");
     holder.dataset.toolboxPanelRoot = "";
     holder.dataset.toolboxUi = "";
-    holder.lang = "zh-CN";
+    holder.lang = locale();
     const root = holder.attachShadow({ mode: "open" });
-    const sheet = new win.CSSStyleSheet();
+    const sheet = new win2.CSSStyleSheet();
     sheet.replaceSync(panel_default);
     root.adoptedStyleSheets = [sheet];
     const toast = element(doc, "div", "", "toast");
@@ -1222,9 +1749,9 @@
     root.append(toast);
     return { holder, root, toast };
   }
-  function createPanel(win, api, signal) {
-    const doc = win.document;
-    const { holder, root, toast } = entrance(win);
+  function createPanel(win2, api, signal) {
+    const doc = win2.document;
+    const { holder, root, toast } = entrance(win2);
     let dialog = null;
     let requested = null;
     let notice = "";
@@ -1244,8 +1771,8 @@
       target2.textContent = notice;
       target2.hidden = false;
       notice = "";
-      win.clearTimeout(timeout);
-      timeout = win.setTimeout(() => {
+      win2.clearTimeout(timeout);
+      timeout = win2.setTimeout(() => {
         toast.hidden = true;
         if (dialog) dialog.status.hidden = true;
       }, 5e3);
@@ -1253,8 +1780,8 @@
     function showDialog() {
       let active = doc.activeElement;
       while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-      const opener2 = active instanceof win.HTMLElement ? active : null;
-      dialog = openDialog(win, root, api, drafts, () => {
+      const opener2 = active instanceof win2.HTMLElement ? active : null;
+      dialog = openDialog(win2, root, api, drafts, () => {
         requested = null;
         dialog = null;
         if (opener2?.isConnected) opener2.focus({ preventScroll: true });
@@ -1284,7 +1811,7 @@
         () => {
           dialog?.close();
           holder.remove();
-          win.clearTimeout(timeout);
+          win2.clearTimeout(timeout);
           drafts.clear();
         },
         { once: true }
@@ -1366,12 +1893,12 @@
     }
     keyButton(label4, index) {
       const active = this.recording === index;
-      const key2 = button(this.doc, active ? "按下组合键…" : label4, () => this.capture(index));
+      const key2 = button(this.doc, active ? tr("按下组合键…") : label4, () => this.capture(index));
       key2.className = "keycap";
       const accept = (chord2) => {
         if (this.recording !== index) return;
         if (this.draft.some((v, i) => i !== index && v === chord2)) {
-          this.view.state.textContent = "这个组合已经在列表中。";
+          this.view.state.textContent = tr("这个组合已经在列表中。");
           return;
         }
         this.draft[index] = chord2;
@@ -1388,7 +1915,7 @@
           this.recording = null;
           setShortcutRecorder(key2, null);
           delete key2.dataset.recording;
-          key2.textContent = label4 || "添加";
+          key2.textContent = label4 || tr("添加");
           return;
         }
         e.preventDefault();
@@ -1413,7 +1940,7 @@
     draw() {
       const { enabled: enabled2, controls: controls2, state, edit } = this.view;
       state.textContent = "";
-      enabled2.textContent = this.current ? "已启用" : "已关闭";
+      enabled2.textContent = this.current ? tr("已启用") : tr("已关闭");
       enabled2.setAttribute("aria-checked", String(!!this.current));
       enabled2.setAttribute("aria-label", this.field.label + "，" + enabled2.textContent);
       const nodes = [];
@@ -1424,18 +1951,22 @@
           this.editing = true;
           this.draw();
         });
-        remove.setAttribute("aria-label", "移除 " + chordLabel(v));
+        remove.setAttribute("aria-label", tr("移除 {0}", chordLabel(v)));
         nodes.push(this.keyButton(chordLabel(v), i), remove);
       });
       if (this.recording === this.draft.length) nodes.push(this.keyButton("", this.recording));
-      nodes.push(button(this.doc, "添加", () => this.capture(this.draft.length)));
+      nodes.push(button(this.doc, tr("添加"), () => this.capture(this.draft.length)));
       const prompt = this.prompt;
       if (prompt)
         nodes.push(
-          button(this.doc, "编辑 Prompt", () => editPrompt(this.doc, edit, this.settings, prompt))
+          button(
+            this.doc,
+            tr("编辑 Prompt"),
+            () => editPrompt(this.doc, edit, this.settings, prompt)
+          )
         );
       nodes.push(
-        button(this.doc, "恢复默认", () => {
+        button(this.doc, tr("恢复默认"), () => {
           this.draft = this.field.defaultValue.split(",").filter(Boolean);
           this.editing = true;
           this.recording = null;
@@ -1444,8 +1975,8 @@
       );
       if (this.editing)
         nodes.push(
-          button(this.doc, "取消", () => this.reset()),
-          button(this.doc, "保存", () => this.save())
+          button(this.doc, tr("取消"), () => this.reset()),
+          button(this.doc, tr("保存"), () => this.save())
         );
       controls2.replaceChildren(...nodes);
     }
@@ -1465,8 +1996,8 @@
     area.setAttribute("aria-label", field.label);
     slot.replaceChildren(
       area,
-      button(doc, "取消", () => slot.replaceChildren()),
-      button(doc, "保存 Prompt", () => {
+      button(doc, tr("取消"), () => slot.replaceChildren()),
+      button(doc, tr("保存 Prompt"), () => {
         settings.set(field.key, area.value);
         slot.replaceChildren();
       })
@@ -1479,12 +2010,12 @@
 
   // panel/keyboard-page.ts
   var groupsInOrder = [
-    "推理强度",
-    "模型切换",
-    "对话导航",
-    "Prompt 快捷键",
-    "图片查看器",
-    "发送与排队"
+    tr("推理强度"),
+    tr("模型切换"),
+    tr("对话导航"),
+    tr("Prompt 快捷键"),
+    tr("图片查看器"),
+    tr("发送与排队")
   ];
   function groupIndex(key2) {
     if (key2 === "model.lower" || key2 === "model.raise") return 0;
@@ -1494,14 +2025,14 @@
     if (key2.startsWith("image.")) return 4;
     return 5;
   }
-  function mountKeyboardPage(win, api, signal) {
-    win.addEventListener(
+  function mountKeyboardPage(win2, api, signal) {
+    win2.addEventListener(
       "chatgpt-toolbox:mount-shortcuts",
       (e) => {
         const target2 = e.target;
-        if (!(target2 instanceof win.HTMLElement) || target2.dataset.toolboxKeyboard !== "inline" || target2.shadowRoot)
+        if (!(target2 instanceof win2.HTMLElement) || target2.dataset.toolboxKeyboard !== "inline" || target2.shadowRoot)
           return;
-        const local = new win.AbortController();
+        const local = new win2.AbortController();
         const close2 = () => local.abort();
         signal.addEventListener("abort", close2, { once: true });
         target2.addEventListener(
@@ -1512,11 +2043,11 @@
           },
           { once: true }
         );
-        const doc = win.document, root = target2.attachShadow({ mode: "open" });
+        const doc = win2.document, root = target2.attachShadow({ mode: "open" });
         root.append(
           element(doc, "style", keyboard_page_default),
-          element(doc, "h2", "工具箱快捷键"),
-          element(doc, "p", "开关立即保存，修改组合后点保存。")
+          element(doc, "h2", tr("工具箱快捷键")),
+          element(doc, "p", tr("开关立即保存，修改组合后点保存。"))
         );
         const fields = api.fields().filter((f) => typeof f.defaultValue === "string");
         const groups2 = /* @__PURE__ */ new Map();
@@ -1528,7 +2059,7 @@
           if (!group) {
             group = element(doc, "section");
             groups2.set(name, group);
-            if (name === "模型切换") {
+            if (groupIndex(f.key) === 1) {
               const details = element(doc, "details");
               details.append(element(doc, "summary", name), group);
               root.append(details);
@@ -1545,8 +2076,8 @@
         root.append(
           button(
             doc,
-            "其他工具箱设置",
-            () => win.dispatchEvent(new win.Event("chatgpt-toolbox:open-settings"))
+            tr("其他工具箱设置"),
+            () => win2.dispatchEvent(new win2.Event("chatgpt-toolbox:open-settings"))
           )
         );
       },
@@ -1581,13 +2112,13 @@
   }
   var dialogs = 'dialog[open],[role="dialog"],[role="alertdialog"],[aria-modal="true"]';
   var modalOrPrivate = dialogs + ',input[type="password"],input[autocomplete~="one-time-code"],[data-toolbox-panel-root],[data-toolbox-ui="keyboard-bridge"]';
-  function inProtectedControl(win, path) {
-    if (path.some((node) => node instanceof win.Element && node.matches(modalOrPrivate))) return true;
-    const doc = win.document;
+  function inProtectedControl(win2, path) {
+    if (path.some((node) => node instanceof win2.Element && node.matches(modalOrPrivate))) return true;
+    const doc = win2.document;
     if (path[0] !== doc.body && path[0] !== doc.documentElement && path[0] !== doc) return false;
     return [...doc.querySelectorAll(dialogs)].some((node) => node.checkVisibility());
   }
-  function captureKeys(win, signal, dispatch, frameInDialog) {
+  function captureKeys(win2, signal, dispatch, frameInDialog) {
     const held = /* @__PURE__ */ new Set();
     const capture = (e) => {
       const code = modelKeyCode(e);
@@ -1606,20 +2137,20 @@
       if (e.repeat || e.isComposing || e.keyCode === 229) return;
       const chord2 = "Meta+" + code;
       const path = e.composedPath();
-      if (recordCapturedChord(path, chord2) || inProtectedControl(win, path) || frameInDialog())
+      if (recordCapturedChord(path, chord2) || inProtectedControl(win2, path) || frameInDialog())
         return;
       dispatch(chord2);
     };
     const options = { capture: true, signal };
-    win.addEventListener("keydown", capture, options);
-    win.addEventListener("keypress", capture, options);
-    win.addEventListener("keyup", capture, options);
-    win.addEventListener("blur", () => held.clear(), { signal });
+    win2.addEventListener("keydown", capture, options);
+    win2.addEventListener("keypress", capture, options);
+    win2.addEventListener("keyup", capture, options);
+    win2.addEventListener("blur", () => held.clear(), { signal });
   }
-  function reserveModelKeys(win, signal) {
+  function reserveModelKeys(win2, signal) {
     const attached = /* @__PURE__ */ new WeakSet();
     const dispatch = (chord2) => {
-      for (const receive2 of receivers.get(win.document) ?? []) if (receive2(chord2)) break;
+      for (const receive2 of receivers.get(win2.document) ?? []) if (receive2(chord2)) break;
     };
     const attach = (doc, frameInDialog) => {
       const view = doc.defaultView;
@@ -1639,11 +2170,11 @@
       );
       for (const frame of doc.querySelectorAll("iframe")) attachFrame(frame);
     };
-    attach(win.document, () => false);
+    attach(win2.document, () => false);
   }
 
   // core/start.ts
-  function startToolbox(win, features3) {
+  function startToolbox(win2, features3) {
     const listeners = /* @__PURE__ */ new Set();
     const changed = () => {
       for (const update of [...listeners]) {
@@ -1651,28 +2182,28 @@
           update();
         } catch (error) {
           listeners.delete(update);
-          journal.report("toolbox", "更新面板", errorText(error));
+          journal.report("toolbox", tr("更新面板"), errorText(error));
         }
       }
     };
     const journal = createJournal(changed);
     const report = (area, error) => journal.report("toolbox", area, errorText(error));
     const root = createScope(
-      () => new win.AbortController(),
-      (error) => report("资源清理", error)
+      () => new win2.AbortController(),
+      (error) => report(tr("资源清理"), error)
     );
-    reserveModelKeys(win, root.signal);
-    const settings = createSettings(openStorage(win), (error) => report("设置监听", error));
+    reserveModelKeys(win2, root.signal);
+    const settings = createSettings(openStorage(win2), (error) => report(tr("设置监听"), error));
     let announce = () => void 0;
     const host = createHost(features3, {
-      win,
+      win: win2,
       root,
       journal,
       settings,
       changed,
       announce: (text) => announce(text)
     });
-    const version = true ? "5.0.22" : "开发";
+    const version = true ? "5.1.0" : tr("开发");
     const subscribe = (fn) => {
       listeners.add(fn);
       return () => {
@@ -1684,24 +2215,24 @@
       ...host,
       ...journal,
       subscribe,
-      settings: scopedSettings(settings, root, (error) => report("设置编辑", error))
+      settings: scopedSettings(settings, root, (error) => report(tr("设置编辑"), error))
     };
-    const panel = createPanel(win, api, root.signal);
-    mountKeyboardPage(win, api, root.signal);
+    const panel = createPanel(win2, api, root.signal);
+    mountKeyboardPage(win2, api, root.signal);
     announce = panel.notify;
-    win.addEventListener("chatgpt-toolbox:open-settings", panel.openPreferences, {
+    win2.addEventListener("chatgpt-toolbox:open-settings", panel.openPreferences, {
       signal: root.signal
     });
-    onRootReady(win, root, () => {
-      installTheme(win.document, root.own);
+    onRootReady(win2, root, () => {
+      installTheme(win2.document, root.own);
       host.start();
     });
     try {
       installMenus(features3, api, root, panel.toggle);
     } catch (error) {
-      report("油猴菜单", error);
+      report(tr("油猴菜单"), error);
     }
-    win.addEventListener(
+    win2.addEventListener(
       "pagehide",
       (event) => {
         if (!event.persisted) root.end();
@@ -1711,17 +2242,17 @@
     root.own(() => listeners.clear());
     return { version, togglePanel: panel.toggle, dispose: root.end };
   }
-  function onRootReady(win, scope, start3) {
-    if (win.document.documentElement) {
+  function onRootReady(win2, scope, start3) {
+    if (win2.document.documentElement) {
       start3();
       return;
     }
-    const observer = new win.MutationObserver(() => {
-      if (!win.document.documentElement || scope.signal.aborted) return;
+    const observer = new win2.MutationObserver(() => {
+      if (!win2.document.documentElement || scope.signal.aborted) return;
       observer.disconnect();
       start3();
     });
-    observer.observe(win.document, { childList: true });
+    observer.observe(win2.document, { childList: true });
     scope.own(() => observer.disconnect());
   }
 
@@ -1803,7 +2334,7 @@
   function attachImage(form, file) {
     const view = form.ownerDocument.defaultView;
     const input2 = imageInput(form, file);
-    if (!view || !input2) throw new Error("当前输入框没有可用的照片附件入口");
+    if (!view || !input2) throw new Error(tr("当前输入框没有可用的照片附件入口"));
     const transfer = new view.DataTransfer();
     transfer.items.add(file);
     input2.files = transfer.files;
@@ -1850,8 +2381,8 @@
     }
     return result;
   }
-  function startImageSource(win) {
-    const doc = win.document;
+  function startImageSource(win2) {
+    const doc = win2.document;
     if (doc.location.origin !== "https://x.com") return () => void 0;
     let press = null;
     const remember = (event) => {
@@ -1911,7 +2442,7 @@
     if (!url) return null;
     return xMediaUrl(url.href) ?? (/\.(?:jpe?g|png|webp|gif)$/i.test(url.pathname) ? url : null);
   }
-  async function readImage(url, win, signal) {
+  async function readImage(url, win2, signal) {
     const options = {
       method: "GET",
       mode: "cors",
@@ -1923,26 +2454,26 @@
     };
     let response;
     try {
-      response = await win.fetch(url.href, options);
+      response = await win2.fetch(url.href, options);
     } catch {
       signal.throwIfAborted();
-      if (!xMediaUrl(url.href)) throw new Error("图片来源未允许公开读取，或网络连接失败。");
+      if (!xMediaUrl(url.href)) throw new Error(tr("图片来源未允许公开读取，或网络连接失败。"));
       try {
         return await readPublicXImage(url.href, signal);
       } catch {
         signal.throwIfAborted();
-        throw new Error("无法读取这张 X 图片。请确认图片可公开访问及油猴的图片域名权限。");
+        throw new Error(tr("无法读取这张 X 图片。请确认图片可公开访问及油猴的图片域名权限。"));
       }
     }
-    if (!response.ok) throw new Error(`图片读取失败（HTTP ${response.status}）。`);
+    if (!response.ok) throw new Error(tr("图片读取失败（HTTP {0}）。", response.status));
     if (response.redirected || response.url && response.url !== url.href) {
-      throw new Error("图片地址发生了跳转。");
+      throw new Error(tr("图片地址发生了跳转。"));
     }
     try {
       return await response.blob();
     } catch {
       signal.throwIfAborted();
-      throw new Error("图片下载未完成。");
+      throw new Error(tr("图片下载未完成。"));
     }
   }
   function imageMime(bytes2) {
@@ -1961,22 +2492,22 @@
       segment = "";
     }
     const stem = segment.replace(/\.[^.]+$/u, "").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
-    return `${stem || "网页图片"}.${EXTENSION[type]}`;
+    return `${stem || tr("网页图片")}.${EXTENSION[type]}`;
   }
-  async function fetchImageFile(input2, win, signal) {
+  async function fetchImageFile(input2, win2, signal) {
     signal.throwIfAborted();
     const url = publicMediaUrl(input2.href);
-    if (!url) throw new Error("需要可以公开读取的 HTTPS 图片地址。");
-    const blob = await readImage(url, win, signal);
+    if (!url) throw new Error(tr("需要可以公开读取的 HTTPS 图片地址。"));
+    const blob = await readImage(url, win2, signal);
     const header = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
     signal.throwIfAborted();
     const type = imageMime(header);
-    if (!type) throw new Error("读取到的内容不是支持的 JPG、PNG、GIF 或 WebP 图片。");
+    if (!type) throw new Error(tr("读取到的内容不是支持的 JPG、PNG、GIF 或 WebP 图片。"));
     const declared = (blob.type.split(";")[0] || "").trim().toLowerCase().replace(/^image\/(?:jpg|pjpeg)$/, "image/jpeg").replace(/^image\/x-png$/, "image/png");
     if (declared && declared !== "application/octet-stream" && declared !== type) {
-      throw new Error("图片内容与服务器标注的文件类型不一致。");
+      throw new Error(tr("图片内容与服务器标注的文件类型不一致。"));
     }
-    const page = win.document.defaultView ?? globalThis;
+    const page = win2.document.defaultView ?? globalThis;
     const body = Object.getPrototypeOf(blob) === page.Blob.prototype ? blob : await blob.arrayBuffer();
     signal.throwIfAborted();
     return new page.File([body], filename(url, type), { type });
@@ -2031,7 +2562,7 @@
   }
 
   // features/image-drop/index.ts
-  var AREA = "网页图片附件";
+  var AREA = tr("网页图片附件");
   var ADAPTER = "site/attachments.ts";
   function start(ctx) {
     let pending = Promise.resolve();
@@ -2052,7 +2583,7 @@
       const route = ctx.doc.location.href;
       function checkDestination() {
         if (composer(ctx.doc) !== form || ctx.doc.location.href !== route) {
-          throw new Error("对话或输入框已切换，请在目标输入框重新拖入图片");
+          throw new Error(tr("对话或输入框已切换，请在目标输入框重新拖入图片"));
         }
       }
       pending = pending.then(async () => {
@@ -2062,16 +2593,16 @@
         if (ctx.signal.aborted) return;
         checkDestination();
         attachImage(form, file);
-        ctx.diagnose(AREA, true, `原生照片入口已收到图片 · ${ADAPTER}`);
+        ctx.diagnose(AREA, true, tr("原生照片入口已收到图片 · {0}", ADAPTER));
       }).catch((error) => {
         if (ctx.signal.aborted) return;
-        const message = error instanceof Error ? error.message : "读取图片时发生错误";
+        const message = error instanceof Error ? error.message : tr("读取图片时发生错误");
         ctx.diagnose(AREA, false, `${message} · ${ADAPTER}`);
         ctx.report(AREA, message);
-        ctx.notify(`图片未加入附件。${message}`);
+        ctx.notify(tr("图片未加入附件。{0}", message));
       });
     }
-    ctx.diagnose(AREA, null, `等待把网页图片放入输入框 · ${ADAPTER}`);
+    ctx.diagnose(AREA, null, tr("等待把网页图片放入输入框 · {0}", ADAPTER));
     ctx.win.addEventListener("dragover", onOver, true);
     ctx.win.addEventListener("drop", onDrop, true);
     return () => {
@@ -2081,8 +2612,8 @@
   }
   var feature = {
     id: "image-drop",
-    name: "网页图片拖入附件",
-    description: "把网页上的图片拖进 Chat 输入框预览，草稿准备好后手动发送。",
+    name: tr("网页图片拖入附件"),
+    description: tr("把网页上的图片拖进 Chat 输入框预览，草稿准备好后手动发送。"),
     start
   };
   var image_drop_default = feature;
@@ -2171,7 +2702,7 @@
     const style2 = doc.createElement("style");
     style2.textContent = viewer_default;
     const dialog = doc.createElement("dialog");
-    dialog.setAttribute("aria-label", "图片查看器");
+    dialog.setAttribute("aria-label", tr("图片查看器"));
     const button2 = (command, label4, content) => {
       const el = doc.createElement("button");
       el.type = "button";
@@ -2189,17 +2720,17 @@
     const position = doc.createElement("output");
     position.className = "pill position";
     position.setAttribute("aria-live", "polite");
-    const previous = button2("previous", "上一张（←）", icon(doc, ICONS.previous));
-    const next = button2("next", "下一张（→）", icon(doc, ICONS.next));
-    const close2 = button2("close", "关闭（Esc）", icon(doc, ICONS.close));
+    const previous = button2("previous", tr("上一张（←）"), icon(doc, ICONS.previous));
+    const next = button2("next", tr("下一张（→）"), icon(doc, ICONS.next));
+    const close2 = button2("close", tr("关闭（Esc）"), icon(doc, ICONS.close));
     const factor = doc.createElement("output");
     factor.className = "zoom";
     const zoom = doc.createElement("div");
     zoom.className = "pill";
     zoom.append(
-      button2("smaller", "缩小（−）", icon(doc, ICONS.smaller)),
-      button2("reset", "适应窗口（0）", factor),
-      button2("larger", "放大（+）", icon(doc, ICONS.larger))
+      button2("smaller", tr("缩小（−）"), icon(doc, ICONS.smaller)),
+      button2("reset", tr("适应窗口（0）"), factor),
+      button2("larger", tr("放大（+）"), icon(doc, ICONS.larger))
     );
     const tools = doc.createElement("div");
     tools.className = "tools";
@@ -2247,20 +2778,20 @@
       (event) => {
         const old = tracked.get(event.pointerId);
         if (!old) return;
-        const current = centered(event.clientX, event.clientY);
-        if (pressed && Math.hypot(current.x - pressed.x, current.y - pressed.y) > 4) pressed = null;
+        const current2 = centered(event.clientX, event.clientY);
+        if (pressed && Math.hypot(current2.x - pressed.x, current2.y - pressed.y) > 4) pressed = null;
         const partner = [...tracked.entries()].find(([id]) => id !== event.pointerId)?.[1];
-        tracked.set(event.pointerId, current);
+        tracked.set(event.pointerId, current2);
         if (!partner) {
-          controls2.pan(current.x - old.x, current.y - old.y);
+          controls2.pan(current2.x - old.x, current2.y - old.y);
           return;
         }
         const from = Math.hypot(partner.x - old.x, partner.y - old.y);
-        const to = Math.hypot(partner.x - current.x, partner.y - current.y);
+        const to = Math.hypot(partner.x - current2.x, partner.y - current2.y);
         if (from < 1 || to < 1) return;
         const oldMiddle = { x: (old.x + partner.x) / 2, y: (old.y + partner.y) / 2 };
         controls2.scale(to / from, oldMiddle);
-        controls2.pan((current.x - old.x) / 2, (current.y - old.y) / 2);
+        controls2.pan((current2.x - old.x) / 2, (current2.y - old.y) / 2);
       },
       { signal }
     );
@@ -2335,11 +2866,11 @@
     ui.image.addEventListener(
       "error",
       () => {
-        ui.notice.textContent = "图片地址已失效或暂时无法读取。";
+        ui.notice.textContent = tr("图片地址已失效或暂时无法读取。");
         ctx.diagnose(
           "images.viewer",
           false,
-          "正文图片地址未能加载，请检查 site/images/photos.ts 的图片来源。"
+          tr("正文图片地址未能加载，请检查 site/images/photos.ts 的图片来源。")
         );
       },
       { signal }
@@ -2392,7 +2923,7 @@
       select(photo) {
         view = resetView();
         natural = originalSize(photo);
-        ui.notice.textContent = "正在载入图片…";
+        ui.notice.textContent = tr("正在载入图片…");
         ui.image.alt = photo.alt;
         ui.image.removeAttribute("srcset");
         ui.image.removeAttribute("sizes");
@@ -2407,7 +2938,7 @@
         natural = { width: ui.image.naturalWidth, height: ui.image.naturalHeight };
       }
       ui.notice.textContent = "";
-      ctx.diagnose("images.viewer", true, "原图已载入，可使用滚轮、拖动和键盘查看。");
+      ctx.diagnose("images.viewer", true, tr("原图已载入，可使用滚轮、拖动和键盘查看。"));
       measure();
     }
     watchLoading(ctx, ui, signal, loaded);
@@ -2422,13 +2953,13 @@
 
   // features/images/keys.ts
   var actions = {
-    larger: ["放大图片", "Equal,Shift+Equal,NumpadAdd"],
-    smaller: ["缩小图片", "Minus,Shift+Minus,NumpadSubtract"],
-    reset: ["图片复位", "Digit0,Numpad0,KeyR,Shift+KeyR"],
-    left: ["图片向左平移", "ArrowLeft,Shift+ArrowLeft"],
-    right: ["图片向右平移", "ArrowRight,Shift+ArrowRight"],
-    up: ["图片向上平移", "ArrowUp,Shift+ArrowUp"],
-    down: ["图片向下平移", "ArrowDown,Shift+ArrowDown"]
+    larger: [tr("放大图片"), "Equal,Shift+Equal,NumpadAdd"],
+    smaller: [tr("缩小图片"), "Minus,Shift+Minus,NumpadSubtract"],
+    reset: [tr("图片复位"), "Digit0,Numpad0,KeyR,Shift+KeyR"],
+    left: [tr("图片向左平移"), "ArrowLeft,Shift+ArrowLeft"],
+    right: [tr("图片向右平移"), "ArrowRight,Shift+ArrowRight"],
+    up: [tr("图片向上平移"), "ArrowUp,Shift+ArrowUp"],
+    down: [tr("图片向下平移"), "ArrowDown,Shift+ArrowDown"]
   };
   var entries = Object.entries(actions);
   var imageKeyFields = entries.map(
@@ -2518,7 +3049,7 @@
     const local = new ctx.win.AbortController();
     const ui = createGalleryDialog(ctx.doc);
     const { signal } = local;
-    let current = index;
+    let current2 = index;
     function dispose() {
       if (signal.aborted) return;
       local.abort();
@@ -2534,7 +3065,7 @@
       const show = (at) => {
         const photo = photos[at];
         if (!photo) return;
-        current = at;
+        current2 = at;
         ui.previous.hidden = at === 0;
         ui.next.hidden = at === photos.length - 1;
         ui.position.hidden = photos.length === 1;
@@ -2542,8 +3073,8 @@
         surface.select(photo);
       };
       const commands = {
-        previous: () => show(current - 1),
-        next: () => show(current + 1),
+        previous: () => show(current2 - 1),
+        next: () => show(current2 + 1),
         smaller: () => surface.scale(1 / 1.25),
         larger: () => surface.scale(1.25),
         reset: surface.reset,
@@ -2591,7 +3122,7 @@
     return active instanceof ctx.win.HTMLElement ? active : null;
   }
   function hoverButton(ctx, open) {
-    const { doc, win, signal } = ctx;
+    const { doc, win: win2, signal } = ctx;
     const host = doc.createElement("div");
     host.setAttribute("data-toolbox-ui", "image-viewer-entry");
     const root = host.attachShadow({ mode: "open" });
@@ -2599,7 +3130,7 @@
     style2.textContent = viewer_entry_default;
     const button2 = doc.createElement("button");
     button2.type = "button";
-    button2.title = "全屏查看图片";
+    button2.title = tr("全屏查看图片");
     button2.setAttribute("aria-label", button2.title);
     button2.append(icon(doc, "M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"));
     root.append(style2, button2);
@@ -2611,7 +3142,7 @@
     doc.addEventListener(
       "pointerover",
       ({ target: target2 }) => {
-        if (!(target2 instanceof win.Element) || target2 === host) return;
+        if (!(target2 instanceof win2.Element) || target2 === host) return;
         const tile = target2.closest("[data-web-image-tile]");
         const img = imageAtTarget(doc, tile?.querySelector("img") ?? target2);
         const box = img?.getBoundingClientRect();
@@ -2621,7 +3152,7 @@
         }
         image = img;
         host.style.top = `${Math.max(64, box.top + 10)}px`;
-        host.style.left = `${Math.min(box.right, win.innerWidth) - 42}px`;
+        host.style.left = `${Math.min(box.right, win2.innerWidth) - 42}px`;
         if (!host.isConnected) doc.body.append(host);
       },
       { signal }
@@ -2636,30 +3167,37 @@
       { signal }
     );
     doc.addEventListener("scroll", hide, { capture: true, passive: true, signal });
-    win.addEventListener("resize", hide, { signal });
+    win2.addEventListener("resize", hide, { signal });
     return hide;
   }
   var viewerFeature = {
     id: "image-viewer",
-    name: "图片查看器",
+    name: tr("图片查看器"),
     fields: imageKeyFields,
-    description: "鼠标移到对话里的图片上，右上角出现全屏查看按钮，可以缩放、拖动和翻看本页其他图片。点图片本身仍打开官网的编辑界面。",
+    description: tr(
+      "鼠标移到对话里的图片上，右上角出现全屏查看按钮，可以缩放、拖动和翻看本页其他图片。点图片本身仍打开官网的编辑界面。"
+    ),
     actions: [
-      { id: "images", label: "查看本页图片", menu: true, run: (ctx) => galleries.get(ctx.doc)?.() }
+      {
+        id: "images",
+        label: tr("查看本页图片"),
+        menu: true,
+        run: (ctx) => galleries.get(ctx.doc)?.()
+      }
     ],
     start(ctx) {
-      ctx.diagnose("images.viewer", null, "打开正文中的图片后可检验查看器。");
+      ctx.diagnose("images.viewer", null, tr("打开正文中的图片后可检验查看器。"));
       let close2 = null;
       const open = (target2) => {
         if (close2) return;
         const photos = conversationPhotos(ctx.doc);
         const at = target2 ? photos.findIndex((photo) => photo.element === target2) : 0;
         if (!photos[at]) {
-          ctx.notify("当前可见对话中没有找到正文图片。");
+          ctx.notify(tr("当前可见对话中没有找到正文图片。"));
           ctx.diagnose(
             "images.viewer",
             target2 ? false : null,
-            "当前可见页未匹配到对应正文图片，识别入口在 site/images/photos.ts。"
+            tr("当前可见页未匹配到对应正文图片，识别入口在 site/images/photos.ts。")
           );
           return;
         }
@@ -2702,9 +3240,9 @@
     const fiber = key2 ? element2[key2] : null;
     if (!fiber) return null;
     const root = rootOf(fiber);
-    const current = root.stateNode?.current;
-    if (!current || current === root) return fiber;
-    return fiber.alternate && rootOf(fiber.alternate) === current ? fiber.alternate : null;
+    const current2 = root.stateNode?.current;
+    if (!current2 || current2 === root) return fiber;
+    return fiber.alternate && rootOf(fiber.alternate) === current2 ? fiber.alternate : null;
   }
   function* committedProps(element2) {
     let fiber = committedFiber(element2);
@@ -2981,18 +3519,18 @@
 
   // site/turn-requests.ts
   var hubs = /* @__PURE__ */ new WeakMap();
-  function forWindow(win) {
-    let hub = hubs.get(win);
+  function forWindow(win2) {
+    let hub = hubs.get(win2);
     if (!hub) {
-      hub = new RequestHub(win);
-      hubs.set(win, hub);
+      hub = new RequestHub(win2);
+      hubs.set(win2, hub);
     }
     return hub;
   }
-  function guardTurnRequests(win, signal, check) {
+  function guardTurnRequests(win2, signal, check) {
     if (signal.aborted) return () => {
     };
-    const hub = forWindow(win);
+    const hub = forWindow(win2);
     const unsubscribe = () => {
       signal.removeEventListener("abort", unsubscribe);
       hub.removeGuard(check);
@@ -3001,10 +3539,10 @@
     signal.addEventListener("abort", unsubscribe, { once: true });
     return unsubscribe;
   }
-  function observeTurnRequests(win, signal, listener, onError = (message) => win.console.warn("[工具箱·发送观察]", message), options = {}) {
+  function observeTurnRequests(win2, signal, listener, onError = (message) => win2.console.warn(tr("[工具箱·发送观察]"), message), options = {}) {
     if (signal.aborted) return () => {
     };
-    const hub = forWindow(win);
+    const hub = forWindow(win2);
     const lifetime2 = new AbortController();
     const subscription = {
       listener,
@@ -3031,9 +3569,9 @@
     wrapper;
     inlineEdit;
     generation = 0;
-    constructor(win) {
-      this.win = win;
-      this.previous = win.fetch;
+    constructor(win2) {
+      this.win = win2;
+      this.previous = win2.fetch;
       const hub = this;
       this.wrapper = function(input2, init) {
         const checked = hub.guards.size ? hub.describeSafely(input2, init) : null;
@@ -3052,7 +3590,7 @@
         }
         return response;
       };
-      win.fetch = this.wrapper;
+      win2.fetch = this.wrapper;
     }
     add(subscription) {
       this.subscribers.add(subscription);
@@ -3080,8 +3618,8 @@
           const reason = guard({ ...event });
           if (reason) return reason;
         } catch {
-          this.warn("模型预设的发前核验未完成。");
-          return "模型预设无法核实，请切回官网档位后重试。";
+          this.warn(tr("模型预设的发前核验未完成。"));
+          return tr("模型预设无法核实，请切回官网档位后重试。");
         }
       }
       return null;
@@ -3090,7 +3628,7 @@
       if (![...this.subscribers].some((sub) => sub.streams)) {
         for (const reader of this.readers) {
           this.readers.delete(reader);
-          void reader.cancel().catch(() => this.warn("流副本已失效，读取器将在结束时释放。"));
+          void reader.cancel().catch(() => this.warn(tr("流副本已失效，读取器将在结束时释放。")));
         }
       }
       if (this.subscribers.size) return;
@@ -3105,7 +3643,7 @@
       try {
         return this.describe(input2, init);
       } catch {
-        this.warn("网页请求信息不可读取，本次观察已跳过。");
+        this.warn(tr("网页请求信息不可读取，本次观察已跳过。"));
         return null;
       }
     }
@@ -3130,7 +3668,7 @@
           if (generation === this.generation)
             this.emit({ ...event, phase: "network-error", at: Date.now() });
         }
-      ).catch(() => this.warn("官网响应信息不可读取，本次状态保持未知。"));
+      ).catch(() => this.warn(tr("官网响应信息不可读取，本次状态保持未知。")));
     }
     describe(input2, init) {
       const request = typeof input2 === "object" && "url" in input2 ? input2 : null;
@@ -3182,7 +3720,7 @@
           imagePrompts: boundary2.imagePrompts
         });
       } catch {
-        if (reader) void reader.cancel().catch(() => this.warn("流副本已失效。"));
+        if (reader) void reader.cancel().catch(() => this.warn(tr("流副本已失效。")));
         if (generation === this.generation)
           this.emit({
             ...event,
@@ -3204,7 +3742,7 @@
         try {
           subscriber.listener({ ...event });
         } catch {
-          this.notifyError(subscriber, "观察回调未完成，官网请求已照常处理。");
+          this.notifyError(subscriber, tr("观察回调未完成，官网请求已照常处理。"));
         }
       }
     }
@@ -3213,7 +3751,7 @@
         try {
           subscriber.blocked?.({ ...event }, reason);
         } catch {
-          this.notifyError(subscriber, "未能通知本地发送已暂停。");
+          this.notifyError(subscriber, tr("未能通知本地发送已暂停。"));
         }
       }
     }
@@ -3224,7 +3762,7 @@
       try {
         subscriber.error(message);
       } catch {
-        this.win.console.warn("[工具箱·发送观察] 诊断监听不可用");
+        this.win.console.warn(tr("[工具箱·发送观察] 诊断监听不可用"));
       }
     }
   };
@@ -3241,7 +3779,7 @@
     note.setAttribute("data-toolbox-ui", "");
     note.setAttribute("data-markdown-copy", "exclude");
     const summary = doc.createElement("summary");
-    summary.textContent = "生图提示词";
+    summary.textContent = tr("生图提示词");
     note.append(summary);
     for (const prompt of prompts2) {
       const section = doc.createElement("section");
@@ -3249,15 +3787,15 @@
       text.textContent = prompt;
       const copy = doc.createElement("button");
       copy.type = "button";
-      copy.textContent = "复制";
+      copy.textContent = tr("复制");
       copy.onclick = async () => {
         try {
           await ctx.win.navigator.clipboard.writeText(prompt);
-          copy.textContent = "已复制";
+          copy.textContent = tr("已复制");
         } catch {
-          copy.textContent = "复制失败";
+          copy.textContent = tr("复制失败");
         }
-        ctx.win.setTimeout(() => copy.textContent = "复制", 1500);
+        ctx.win.setTimeout(() => copy.textContent = tr("复制"), 1500);
       };
       section.append(text, copy);
       note.append(section);
@@ -3266,8 +3804,8 @@
   }
   var promptFeature = {
     id: "image-prompt",
-    name: "生图提示词",
-    description: "生成的图片下面可以展开官网实际使用的提示词，并能复制。",
+    name: tr("生图提示词"),
+    description: tr("生成的图片下面可以展开官网实际使用的提示词，并能复制。"),
     start(ctx) {
       const { doc } = ctx;
       const known = /* @__PURE__ */ new Map();
@@ -3290,9 +3828,9 @@
         shown2.set(turn, key2);
         if (old) old.replaceWith(note);
         else turn.append(note);
-        ctx.diagnose("images.prompt", true, "已从官网的对话数据里取到提示词。");
+        ctx.diagnose("images.prompt", true, tr("已从官网的对话数据里取到提示词。"));
       }
-      ctx.diagnose("images.prompt", null, "打开含有生成图片的对话后可检验。");
+      ctx.diagnose("images.prompt", null, tr("打开含有生成图片的对话后可检验。"));
       doc.addEventListener(
         "load",
         (event) => {
@@ -3335,11 +3873,13 @@
   var SHRINK = "M19 11h-6V5M5 13h6v6M13 11l6-6M11 13l-6 6";
   var sketchFeature = {
     id: "sketch-fullscreen",
-    name: "Sketch 绘图全屏",
-    description: "官网 Sketch 画板的关闭键旁边多一个按钮，让画板铺满窗口。按 Esc 先还原，再按才关闭。",
+    name: tr("Sketch 绘图全屏"),
+    description: tr(
+      "官网 Sketch 画板的关闭键旁边多一个按钮，让画板铺满窗口。按 Esc 先还原，再按才关闭。"
+    ),
     start(ctx) {
-      const { doc, win, signal } = ctx;
-      ctx.diagnose("images.sketch", null, "打开官网 Sketch 后可检验。");
+      const { doc, win: win2, signal } = ctx;
+      ctx.diagnose("images.sketch", null, tr("打开官网 Sketch 后可检验。"));
       const style2 = doc.createElement("style");
       style2.textContent = sketch_default;
       function enhance(dialog) {
@@ -3351,7 +3891,7 @@
         toggle.setAttribute("data-toolbox-ui", "");
         const render = () => {
           const full = dialog.hasAttribute(FULL);
-          toggle.title = full ? "还原画板（Esc）" : "画板铺满窗口";
+          toggle.title = full ? tr("还原画板（Esc）") : tr("画板铺满窗口");
           toggle.setAttribute("aria-label", toggle.title);
           toggle.replaceChildren(icon(doc, full ? SHRINK : EXPAND));
         };
@@ -3361,16 +3901,16 @@
         };
         render();
         dialog.append(toggle);
-        ctx.diagnose("images.sketch", true, "已在官网 Sketch 画板上加入铺满按钮。");
+        ctx.diagnose("images.sketch", true, tr("已在官网 Sketch 画板上加入铺满按钮。"));
       }
-      const observer = new win.MutationObserver((records2) => {
+      const observer = new win2.MutationObserver((records2) => {
         for (const { addedNodes } of records2)
           for (const node of addedNodes)
-            if (node instanceof win.Element) sketchDialogs(node).forEach(enhance);
+            if (node instanceof win2.Element) sketchDialogs(node).forEach(enhance);
       });
       observer.observe(doc, { childList: true, subtree: true });
       sketchDialogs(doc).forEach(enhance);
-      win.addEventListener(
+      win2.addEventListener(
         "keydown",
         (event) => {
           if (event.key !== "Escape" || event.isComposing) return;
@@ -3727,13 +4267,13 @@
       profile = created;
       void sync();
     }
-    const current = profile;
-    current.observers.add(observer);
-    if (current.proof?.valid()) observer.changed();
+    const current2 = profile;
+    current2.observers.add(observer);
+    if (current2.proof?.valid()) observer.changed();
     return () => {
-      current.observers.delete(observer);
-      if (!current.observers.size) {
-        current.stop();
+      current2.observers.delete(observer);
+      if (!current2.observers.size) {
+        current2.stop();
         profiles.delete(doc);
       }
     };
@@ -3841,7 +4381,7 @@
 
   // features/input/composition.ts
   function installComposition(ctx) {
-    const { doc, win } = ctx;
+    const { doc, win: win2 } = ctx;
     let composing = null;
     let ended = null;
     let endTime = 0;
@@ -3859,7 +4399,7 @@
       (event) => {
         composing = null;
         ended = event.target;
-        endTime = win.performance.now();
+        endTime = win2.performance.now();
       },
       options
     );
@@ -3870,7 +4410,7 @@
       },
       options
     );
-    return (event) => event.isComposing || event.keyCode === 229 || !!composing && event.target === composing || event.key === "Enter" && event.target === ended && win.performance.now() - endTime < 45;
+    return (event) => event.isComposing || event.keyCode === 229 || !!composing && event.target === composing || event.key === "Enter" && event.target === ended && win2.performance.now() - endTime < 45;
   }
 
   // core/corner.ts
@@ -3896,7 +4436,7 @@
     return activePage(doc).querySelector(TITLEBAR)?.getBoundingClientRect().bottom || 52;
   }
   function keepInConversationHeader(doc, element2, signal) {
-    const win = doc.defaultView;
+    const win2 = doc.defaultView;
     let row = null;
     let witness = null;
     let frame = 0;
@@ -3910,11 +4450,11 @@
       if (!row) element2.remove();
       else if (element2.parentElement !== row) row.prepend(element2);
     }
-    const observer = new win.MutationObserver((records2) => {
+    const observer = new win2.MutationObserver((records2) => {
       if (frame) return;
       const settled2 = row && witness?.isConnected && element2.parentElement === row && row.isConnected;
       if (settled2 && !records2.some((record) => record.type === "attributes")) return;
-      frame = win.requestAnimationFrame(place);
+      frame = win2.requestAnimationFrame(place);
     });
     observer.observe(doc.documentElement, {
       childList: true,
@@ -3926,7 +4466,7 @@
       "abort",
       () => {
         observer.disconnect();
-        win.cancelAnimationFrame(frame);
+        win2.cancelAnimationFrame(frame);
         element2.remove();
       },
       { once: true }
@@ -3980,23 +4520,23 @@
   }
   function insertText(field, text, position = "selection") {
     const doc = field.ownerDocument;
-    const win = doc.defaultView;
+    const win2 = doc.defaultView;
     selectText(field, position);
     if (isTextarea(field)) {
       const begin = field.selectionStart ?? field.value.length;
       const end = field.selectionEnd ?? begin;
       field.setRangeText(text, begin, end, "end");
       field.dispatchEvent(
-        new win.InputEvent("input", { bubbles: true, inputType: "insertText", data: text })
+        new win2.InputEvent("input", { bubbles: true, inputType: "insertText", data: text })
       );
       return true;
     }
     if (text === "\n" && typeof doc.execCommand === "function" && doc.execCommand("insertLineBreak"))
       return true;
-    if (text.includes("\n") && typeof win.DataTransfer === "function" && typeof win.ClipboardEvent === "function") {
-      const data = new win.DataTransfer();
+    if (text.includes("\n") && typeof win2.DataTransfer === "function" && typeof win2.ClipboardEvent === "function") {
+      const data = new win2.DataTransfer();
       data.setData("text/plain", text);
-      const event = new win.ClipboardEvent("paste", {
+      const event = new win2.ClipboardEvent("paste", {
         bubbles: true,
         cancelable: true,
         clipboardData: data
@@ -4023,8 +4563,8 @@
     }
   }
   function receive(ctx) {
-    const { doc, win } = ctx;
-    const store = win.sessionStorage;
+    const { doc, win: win2 } = ctx;
+    const store = win2.sessionStorage;
     const raw = store.getItem(TICKET);
     if (!raw) return;
     const ticket = decodeDraftTicket(raw, Date.now());
@@ -4034,19 +4574,19 @@
     }
     let frame = 0;
     let settled2 = false;
-    const observer = new win.MutationObserver(schedule);
-    const timer2 = win.setTimeout(clear, MAX_AGE - (Date.now() - ticket.time));
+    const observer = new win2.MutationObserver(schedule);
+    const timer2 = win2.setTimeout(clear, MAX_AGE - (Date.now() - ticket.time));
     function clear() {
       settled2 = true;
       observer.disconnect();
-      win.cancelAnimationFrame(frame);
-      win.clearTimeout(timer2);
+      win2.cancelAnimationFrame(frame);
+      win2.clearTimeout(timer2);
       if (store.getItem(TICKET) === raw) store.removeItem(TICKET);
     }
     function schedule() {
       if (settled2 || frame || !draftField(doc)) return;
-      frame = win.requestAnimationFrame(() => {
-        frame = win.requestAnimationFrame(fill2);
+      frame = win2.requestAnimationFrame(() => {
+        frame = win2.requestAnimationFrame(fill2);
       });
     }
     function fill2() {
@@ -4058,10 +4598,11 @@
       if (doc.location.pathname !== "/" || activeConversation(doc) || temporaryChat(doc) !== ticket.temporary)
         return;
       if (readDraft2(field) || hasAttachments(doc)) {
-        ctx.notify("首页已经有草稿，复制的提示词仍可从剪贴板粘贴");
+        ctx.notify(tr("首页已经有草稿，复制的提示词仍可从剪贴板粘贴"));
         return;
       }
-      if (!insertText(field, ticket.text, "end")) ctx.notify("官网输入框未接收草稿，可以手动粘贴");
+      if (!insertText(field, ticket.text, "end"))
+        ctx.notify(tr("官网输入框未接收草稿，可以手动粘贴"));
     }
     ctx.onCleanup(clear);
     observer.observe(doc.documentElement, { childList: true, subtree: true });
@@ -4073,7 +4614,7 @@
     host.dataset.toolboxUi = "copy-prompt";
     const button2 = doc.createElement("button");
     button2.type = "button";
-    button2.append(icon(doc, COMPOSE), "用这条发起新对话");
+    button2.append(icon(doc, COMPOSE), tr("用这条发起新对话"));
     const style2 = doc.createElement("style");
     style2.textContent = copy_draft_default;
     host.attachShadow({ mode: "open" }).append(style2, button2);
@@ -4081,27 +4622,27 @@
     return { host, button: button2 };
   }
   function openWith(ctx, text) {
-    const { doc, win } = ctx;
+    const { doc, win: win2 } = ctx;
     const existing = draftField(doc);
     if (existing && readDraft2(existing).trim() || hasAttachments(doc)) {
-      ctx.notify("当前还有草稿或附件，先处理后再打开新对话");
+      ctx.notify(tr("当前还有草稿或附件，先处理后再打开新对话"));
       return false;
     }
     const temporary = temporaryChat(doc);
     const next = new URL("/", doc.location.origin);
     if (temporary) next.searchParams.set("temporary-chat", "true");
     try {
-      win.sessionStorage.setItem(TICKET, JSON.stringify({ text, temporary, time: Date.now() }));
+      win2.sessionStorage.setItem(TICKET, JSON.stringify({ text, temporary, time: Date.now() }));
     } catch (error) {
-      ctx.report("复制提示词", error instanceof Error ? error.message : "无法暂存草稿");
-      ctx.notify("无法暂存这份草稿，复制的提示词仍在剪贴板");
+      ctx.report(tr("复制提示词"), error instanceof Error ? error.message : tr("无法暂存草稿"));
+      ctx.notify(tr("无法暂存这份草稿，复制的提示词仍在剪贴板"));
       return false;
     }
     doc.location.assign(next.href);
     return true;
   }
   function installCopyDraft(ctx) {
-    const { doc, win } = ctx;
+    const { doc, win: win2 } = ctx;
     let shown2 = null;
     let timer2 = 0;
     let unplace = () => {
@@ -4110,7 +4651,7 @@
       unplace();
       shown2?.remove();
       shown2 = null;
-      win.clearTimeout(timer2);
+      win2.clearTimeout(timer2);
     }
     function offer(text) {
       if (!text?.trim() || isDots(doc) || !doc.body) return;
@@ -4123,7 +4664,7 @@
       shown2 = host;
       unplace = besideCorner((taken2) => host.style.right = Math.max(taken2, 8) + 4 + "px");
       doc.body.append(host);
-      timer2 = win.setTimeout(dismiss, 12e3);
+      timer2 = win2.setTimeout(dismiss, 12e3);
     }
     doc.addEventListener("click", (event) => offer(copiedUserPrompt(doc, event.target)), {
       signal: ctx.signal
@@ -4137,14 +4678,14 @@
   var order = ["clock", "reading", "queue", "confirm", "input"];
   var documents = /* @__PURE__ */ new WeakMap();
   function listen(doc) {
-    const win = doc.defaultView;
-    const lifetime2 = new win.AbortController();
+    const win2 = doc.defaultView;
+    const lifetime2 = new win2.AbortController();
     const options = { capture: true, signal: lifetime2.signal };
     const handlers = /* @__PURE__ */ new Map();
     let composing = null;
     let committed = null;
     let commitTime = 0;
-    win.addEventListener(
+    win2.addEventListener(
       "compositionstart",
       (e) => {
         composing = e.target;
@@ -4152,30 +4693,30 @@
       },
       options
     );
-    win.addEventListener(
+    win2.addEventListener(
       "compositionend",
       (e) => {
         composing = null;
         committed = e.target;
-        commitTime = win.performance.now();
+        commitTime = win2.performance.now();
       },
       options
     );
-    win.addEventListener(
+    win2.addEventListener(
       "keyup",
       (e) => {
         if (e.key === "Enter") committed = null;
       },
       options
     );
-    win.addEventListener(
+    win2.addEventListener(
       "keydown",
       (e) => {
-        if (e.defaultPrevented || !(e.target instanceof win.Node)) return;
+        if (e.defaultPrevented || !(e.target instanceof win2.Node)) return;
         const field = draftField(doc);
         if (!field?.contains(e.target)) return;
         const inComposition = e.isComposing || e.keyCode === 229 || e.target === composing;
-        const justCommitted = e.target === committed && win.performance.now() - commitTime < 45;
+        const justCommitted = e.target === committed && win2.performance.now() - commitTime < 45;
         if (inComposition || justCommitted && e.key === "Enter") {
           if (e.key === "Enter") {
             e.stopImmediatePropagation();
@@ -4406,12 +4947,12 @@
     return records(tiers).some((row) => row.id === tier);
   }
   async function settled(doc, signal, check) {
-    const win = doc.defaultView;
+    const win2 = doc.defaultView;
     const until = Date.now() + 1500;
-    while (win && !signal.aborted && Date.now() < until) {
+    while (win2 && !signal.aborted && Date.now() < until) {
       const state = nativeController(doc);
       if (state && check(state)) return true;
-      await new Promise((resolve) => win.setTimeout(resolve, 24));
+      await new Promise((resolve) => win2.setTimeout(resolve, 24));
     }
     return false;
   }
@@ -4437,10 +4978,10 @@
       }
     }
     if (!tier) return true;
-    const current = nativeController(doc);
-    if (!current || !offersTier(current, wanted.model, tier)) return true;
-    if (current.tier === tier) return true;
-    current.selectTier?.(tier);
+    const current2 = nativeController(doc);
+    if (!current2 || !offersTier(current2, wanted.model, tier)) return true;
+    if (current2.tier === tier) return true;
+    current2.selectTier?.(tier);
     return settled(doc, signal, (next) => next.tier === tier);
   }
 
@@ -4466,10 +5007,10 @@
   // features/input/preferences.ts
   var mac2 = typeof navigator !== "undefined" && /^Mac/.test(navigator.platform);
   var prompts = [
-    { id: "zh", label: "翻译成中文", text: "翻译成中文", shortcut: mac2 ? "Ctrl+KeyZ" : "" },
-    { id: "de", label: "翻译成德语", text: "翻译成德语", shortcut: mac2 ? "Ctrl+KeyD" : "" },
-    { id: "en", label: "翻译成英文", text: "翻译成英文", shortcut: mac2 ? "Ctrl+KeyE" : "" },
-    { id: "explain", label: "啥意思", text: "啥意思", shortcut: mac2 ? "Ctrl+KeyS" : "" }
+    { id: "zh", label: tr("翻译成中文"), text: tr("翻译成中文"), shortcut: mac2 ? "Ctrl+KeyZ" : "" },
+    { id: "de", label: tr("翻译成德语"), text: tr("翻译成德语"), shortcut: mac2 ? "Ctrl+KeyD" : "" },
+    { id: "en", label: tr("翻译成英文"), text: tr("翻译成英文"), shortcut: mac2 ? "Ctrl+KeyE" : "" },
+    { id: "explain", label: tr("啥意思"), text: tr("啥意思"), shortcut: mac2 ? "Ctrl+KeyS" : "" }
   ];
   var dotsDefault = "Enter,NumpadEnter," + (mac2 ? "Meta+Enter" : "Ctrl+Enter");
   var dotsKey = "input.shortcut.dots";
@@ -4480,18 +5021,18 @@
       {
         kind: "shortcut",
         key: shortcutKey(action2.id),
-        label: `${action2.label}并发送`,
+        label: tr("{0}并发送", action2.label),
         defaultValue: action2.shortcut
       },
       {
         kind: "multiline",
         key: promptKey(action2.id),
-        label: `${action2.label}的 Prompt`,
+        label: tr("{0}的 Prompt", action2.label),
         defaultValue: action2.text,
-        description: "原样加在草稿开头，可以包含换行和代码。"
+        description: tr("原样加在草稿开头，可以包含换行和代码。")
       }
     ]),
-    { kind: "shortcut", key: dotsKey, label: "Dots 发送", defaultValue: dotsDefault }
+    { kind: "shortcut", key: dotsKey, label: tr("Dots 发送"), defaultValue: dotsDefault }
   ];
 
   // storage/account.ts
@@ -4512,11 +5053,11 @@
   }
   async function readActiveScope(doc) {
     const before = identity(doc);
-    const win = doc.defaultView;
-    if (!before || !win) return null;
-    const id = await deriveScopeId(win.crypto, before[0], before[1]);
-    const current = identity(doc);
-    return current?.[0] === before[0] && current[1] === before[1] ? id : null;
+    const win2 = doc.defaultView;
+    if (!before || !win2) return null;
+    const id = await deriveScopeId(win2.crypto, before[0], before[1]);
+    const current2 = identity(doc);
+    return current2?.[0] === before[0] && current2[1] === before[1] ? id : null;
   }
   function captureActiveIdentity(doc) {
     const first = identity(doc);
@@ -4527,9 +5068,9 @@
     };
   }
   function watchActiveScope(doc, onChange) {
-    const win = doc.defaultView;
-    if (!win) return () => void 0;
-    const observer = new win.MutationObserver(onChange);
+    const win2 = doc.defaultView;
+    if (!win2) return () => void 0;
+    const observer = new win2.MutationObserver(onChange);
     observer.observe(doc.documentElement, { attributes: true, attributeFilter: [USER, ACCOUNT] });
     return () => observer.disconnect();
   }
@@ -4566,7 +5107,7 @@
     doc.defaultView.addEventListener("pagehide", cancel, options);
   }
   function promptSender(ctx) {
-    const { win, doc } = ctx;
+    const { win: win2, doc } = ctx;
     let pending = null;
     function cancel() {
       pending?.abort();
@@ -4576,21 +5117,21 @@
     function submit(field, expected, files) {
       const form = field.closest("form");
       if (!form) return;
-      const path = win.location.pathname;
+      const path = win2.location.pathname;
       const account = captureActiveIdentity(doc);
-      const task = new win.AbortController();
+      const task = new win2.AbortController();
       pending = task;
       cancelOnInteraction(form, task.signal, cancel);
       let observer;
       let timer2 = 0;
       const check = () => {
         if (task.signal.aborted) return;
-        if (ctx.signal.aborted || path !== win.location.pathname || draftField(doc) !== field || account && !account())
+        if (ctx.signal.aborted || path !== win2.location.pathname || draftField(doc) !== field || account && !account())
           return cancel();
         const now = draftAttachments(doc);
         if (!sameDraftAttachments(files, now) || !expected.includes(readDraft2(field).trimEnd())) {
           cancel();
-          ctx.notify("草稿或附件有变化，请检查后手动发送");
+          ctx.notify(tr("草稿或附件有变化，请检查后手动发送"));
           return;
         }
         const button2 = (!files.length || !attachmentUploadInProgress(doc)) && nativeSendButton(doc);
@@ -4601,22 +5142,22 @@
         }
         if (!files.length || readSendState(doc).busy) {
           cancel();
-          ctx.notify("请检查带有 Prompt 的草稿后手动发送");
+          ctx.notify(tr("请检查带有 Prompt 的草稿后手动发送"));
           return;
         }
         if (observer) return;
         observer = observeAttachmentReadiness(form, check);
-        timer2 = win.setTimeout(() => {
+        timer2 = win2.setTimeout(() => {
           cancel();
-          ctx.notify("附件还未就绪，翻译提示词和草稿已保留，请手动发送");
+          ctx.notify(tr("附件还未就绪，翻译提示词和草稿已保留，请手动发送"));
         }, 6e4);
       };
-      const frame = win.requestAnimationFrame(check);
+      const frame = win2.requestAnimationFrame(check);
       task.signal.addEventListener(
         "abort",
         () => {
-          win.cancelAnimationFrame(frame);
-          win.clearTimeout(timer2);
+          win2.cancelAnimationFrame(frame);
+          win2.clearTimeout(timer2);
           observer?.disconnect();
         },
         { once: true }
@@ -4652,13 +5193,13 @@
       const prefix2 = ctx.settings.get(promptKey(action2.id), action2.text);
       if (!prefix2.trim() || hasOpaqueContent(field)) {
         ctx.notify(
-          !prefix2.trim() ? "请先填写这个快捷键的 Prompt" : "草稿含有特殊内容，请检查后手动发送"
+          !prefix2.trim() ? tr("请先填写这个快捷键的 Prompt") : tr("草稿含有特殊内容，请检查后手动发送")
         );
         return true;
       }
       const before = draft.trim() ? prefixText(prefix2) : normalizeLines(prefix2);
       if (!insertText(field, before, "start")) {
-        ctx.notify("官网输入框未接受 Prompt，草稿仍可继续编辑");
+        ctx.notify(tr("官网输入框未接受 Prompt，草稿仍可继续编辑"));
         return true;
       }
       send.submit(field, [(before + draft).trimEnd(), (before + "\n" + draft).trimEnd()], files);
@@ -4764,22 +5305,22 @@
   }
   function requireActive(doc, signal, guard) {
     if (signal.aborted || doc.location.pathname !== KEYBOARD_PATH || !guard.active())
-      throw new Error("当前账号、快捷键设置或功能状态已变化");
+      throw new Error(tr("当前账号、快捷键设置或功能状态已变化"));
   }
   function waitFor(doc, signal, guard, ready) {
     requireActive(doc, signal, guard);
     if (ready()) return Promise.resolve();
-    const win = doc.defaultView;
+    const win2 = doc.defaultView;
     return new Promise((resolve, reject) => {
       const finish = (failure) => {
         observer.disconnect();
-        win.clearTimeout(timeout);
+        win2.clearTimeout(timeout);
         signal.removeEventListener("abort", abort);
         if (failure !== void 0) reject(failure);
         else resolve();
       };
-      const abort = () => finish(new Error("快捷键设置已关闭"));
-      const observer = new win.MutationObserver(() => {
+      const abort = () => finish(new Error(tr("快捷键设置已关闭")));
+      const observer = new win2.MutationObserver(() => {
         try {
           requireActive(doc, signal, guard);
           if (ready()) finish();
@@ -4787,8 +5328,8 @@
           finish(error);
         }
       });
-      const timeout = win.setTimeout(
-        () => finish(new Error("官网尚未确认新绑定，请检查当前行")),
+      const timeout = win2.setTimeout(
+        () => finish(new Error(tr("官网尚未确认新绑定，请检查当前行"))),
         2200
       );
       signal.addEventListener("abort", abort, { once: true });
@@ -4816,7 +5357,7 @@
     ) ?? null;
   }
   function emitChord(target2, codeSpec) {
-    const win = target2.ownerDocument.defaultView;
+    const win2 = target2.ownerDocument.defaultView;
     const parts = codeSpec.split("+");
     const code = parts.pop();
     const shifted = parts.includes("Shift");
@@ -4832,8 +5373,8 @@
       metaKey: parts.includes("Meta"),
       shiftKey: shifted
     };
-    target2.dispatchEvent(new win.KeyboardEvent("keydown", init));
-    target2.dispatchEvent(new win.KeyboardEvent("keyup", init));
+    target2.dispatchEvent(new win2.KeyboardEvent("keydown", init));
+    target2.dispatchEvent(new win2.KeyboardEvent("keyup", init));
   }
   function currentValue(doc, id) {
     const row = keyboardRow(doc, id);
@@ -4844,7 +5385,7 @@
     const expected = from ? from + "," + chord2 : chord2;
     const row = () => keyboardRow(doc, id);
     const record = control(row(), from ? "add" : "set");
-    if (currentValue(doc, id) !== from || !record) throw new Error("官网没有提供预期的录制控件");
+    if (currentValue(doc, id) !== from || !record) throw new Error(tr("官网没有提供预期的录制控件"));
     guard.checkpoint([from, expected]);
     record.click();
     let ownRecorder = null;
@@ -4853,7 +5394,7 @@
       requireActive(doc, signal, guard);
       ownRecorder = cancelButton(row());
       const focus = doc.activeElement;
-      if (!focus || !row()?.contains(focus)) throw new Error("按键录制已失去焦点");
+      if (!focus || !row()?.contains(focus)) throw new Error(tr("按键录制已失去焦点"));
       emitChord(focus, chord2);
       await waitFor(doc, signal, guard, () => currentValue(doc, id) === expected);
       requireActive(doc, signal, guard);
@@ -4867,14 +5408,14 @@
   async function writeNativeRow(doc, change, signal, guard) {
     requireActive(doc, signal, guard);
     let value = currentValue(doc, change.id);
-    if (value !== change.before) throw new Error("官网快捷键已在其他位置更改");
+    if (value !== change.before) throw new Error(tr("官网快捷键已在其他位置更改"));
     if (value === change.after) return;
     const maximum = value ? value.split(",").length : 0;
     for (let index = 0; value && index < maximum; index++) {
       requireActive(doc, signal, guard);
       const clear = control(keyboardRow(doc, change.id), "clear");
       if (!clear || currentValue(doc, change.id) !== value)
-        throw new Error("官网没有提供预期的清除控件");
+        throw new Error(tr("官网没有提供预期的清除控件"));
       const allowed = afterRemovingOne(value);
       guard.checkpoint([value, ...allowed]);
       clear.click();
@@ -4884,14 +5425,15 @@
       });
       requireActive(doc, signal, guard);
       value = currentValue(doc, change.id);
-      if (value === null || !allowed.includes(value)) throw new Error("清除后的快捷键与预期不同");
+      if (value === null || !allowed.includes(value)) throw new Error(tr("清除后的快捷键与预期不同"));
       guard.checkpoint([value]);
     }
-    if (value !== "") throw new Error("官网没有确认清空原组合");
+    if (value !== "") throw new Error(tr("官网没有确认清空原组合"));
     for (const chord2 of change.after.split(",").filter(Boolean)) {
       value = await recordChord(doc, change.id, value, chord2, signal, guard);
     }
-    if (currentValue(doc, change.id) !== change.after) throw new Error("官网显示的组合与预期不同");
+    if (currentValue(doc, change.id) !== change.after)
+      throw new Error(tr("官网显示的组合与预期不同"));
   }
 
   // features/input/native-restore.ts
@@ -4905,7 +5447,7 @@
   function historyFor(ctx, key2) {
     const stored = ctx.settings.get(key2, []);
     if (!Array.isArray(stored) || !stored.every(validRow) || new Set(stored.map((row) => row.id)).size !== stored.length)
-      throw new Error("保存的撤销清单无法核对，已保留供恢复");
+      throw new Error(tr("保存的撤销清单无法核对，已保留供恢复"));
     return new Map(stored.map((row) => [row.id, { ...row, possible: [...row.possible] }]));
   }
   function binding(doc, id) {
@@ -4941,31 +5483,33 @@
     ];
   }
   async function perform(ctx, scopeFor, scope, undo) {
-    const { win, doc } = ctx;
+    const { win: win2, doc } = ctx;
     const active = () => !ctx.signal.aborted && scopeFor(doc) === scope && wholeKeyboardPage(doc);
     if (!active()) {
-      ctx.notify("请清空官网快捷键搜索并结束录制，待完整设置列表出现后再试");
+      ctx.notify(tr("请清空官网快捷键搜索并结束录制，待完整设置列表出现后再试"));
       return;
     }
     const key2 = "input.native-keys.undo.v2:" + encodeURIComponent(scope);
     const history2 = historyFor(ctx, key2);
-    const plan = undo ? undoPlan(doc, history2) : planNativeKeys(doc, /^Mac/i.test(win.navigator.platform));
+    const plan = undo ? undoPlan(doc, history2) : planNativeKeys(doc, /^Mac/i.test(win2.navigator.platform));
     if (!plan) {
-      ctx.notify("官网尚未显示可核对的完整快捷键列表");
+      ctx.notify(tr("官网尚未显示可核对的完整快捷键列表"));
       return;
     }
-    const skip = plan.skipped ? "，另有 " + plan.skipped + " 项无法安全核对" : "";
+    const skip = plan.skipped ? tr("，另有 {0} 项无法安全核对", plan.skipped) : "";
     if (!plan.changes.length) {
-      ctx.notify((undo ? "当前没有可撤销的官网绑定" : "官网可编辑的绑定已经符合预设") + skip);
+      ctx.notify(
+        undo ? tr("当前没有可撤销的官网绑定{0}", skip) : tr("官网可编辑的绑定已经符合预设{0}", skip)
+      );
       return;
     }
-    const description = undo ? "恢复此次预设前保存的组合" : "启用聚焦输入框、新建对话、普通发送，并停用其余可编辑组合";
-    if (!win.confirm(description + "。本次修改 " + plan.changes.length + " 项" + skip + "。继续吗？"))
+    const description = undo ? tr("恢复此次预设前保存的组合") : tr("启用聚焦输入框、新建对话、普通发送，并停用其余可编辑组合");
+    if (!win2.confirm(tr("{0}。本次修改 {1} 项{2}。继续吗？", description, plan.changes.length, skip)))
       return;
-    if (!active()) throw new Error("当前账号、搜索条件或功能状态已变化");
+    if (!active()) throw new Error(tr("当前账号、搜索条件或功能状态已变化"));
     for (const row of plan.changes)
       if (binding(doc, row.id) !== row.before)
-        throw new Error("确认期间官网绑定发生变化，请重新核对");
+        throw new Error(tr("确认期间官网绑定发生变化，请重新核对"));
     captureOriginals(history2, plan.changes);
     const save = () => ctx.settings.set(
       key2,
@@ -4989,36 +5533,36 @@
       }
       save();
     }
-    ctx.notify("已更新 " + plan.changes.length + " 项官网快捷键" + skip);
+    ctx.notify(tr("已更新 {0} 项官网快捷键{1}", plan.changes.length, skip));
   }
   function createNativeRestore(ctx, scopeFor = verifiedKeyboardScope) {
-    const { win, doc } = ctx;
+    const { win: win2, doc } = ctx;
     let running = false;
     return async (undo) => {
       if (running || ctx.signal.aborted) return;
       const scope = scopeFor(doc);
       if (!scope) {
-        ctx.notify("当前账号身份尚未核实，暂缓修改官网快捷键");
+        ctx.notify(tr("当前账号身份尚未核实，暂缓修改官网快捷键"));
         return;
       }
       running = true;
       try {
-        const locks = win.navigator.locks;
+        const locks = win2.navigator.locks;
         if (locks?.request) {
           await locks.request(
             "chatgpt-toolbox:native-keyboard:" + scope,
             { ifAvailable: true },
             async (lock) => {
               if (lock) await perform(ctx, scopeFor, scope, undo);
-              else ctx.notify("另一个标签页正在修改同账号快捷键");
+              else ctx.notify(tr("另一个标签页正在修改同账号快捷键"));
             }
           );
         } else {
           await perform(ctx, scopeFor, scope, undo);
         }
       } catch (error) {
-        ctx.report("官网快捷键", error instanceof Error ? error.message : "官网录制失败");
-        ctx.notify("官网快捷键更改已中止。回到原账号的完整快捷键页可以撤销已更改的组合");
+        ctx.report(tr("官网快捷键"), error instanceof Error ? error.message : tr("官网录制失败"));
+        ctx.notify(tr("官网快捷键更改已中止。回到原账号的完整快捷键页可以撤销已更改的组合"));
       } finally {
         running = false;
       }
@@ -5042,20 +5586,20 @@
       button2.addEventListener("click", run);
       section.append(button2);
     };
-    add("应用官网快捷键预设", () => {
+    add(tr("应用官网快捷键预设"), () => {
       void change(false);
     });
-    add("撤销上次官网预设", () => {
+    add(tr("撤销上次官网预设"), () => {
       void change(true);
     });
     return section;
   }
   function installKeyboardSettings(ctx) {
-    const { doc, win } = ctx;
+    const { doc, win: win2 } = ctx;
     const change = createNativeRestore(ctx);
     let section = null;
     const clear = () => {
-      section?.querySelector("[data-toolbox-keyboard]")?.dispatchEvent(new win.Event("chatgpt-toolbox:unmount-shortcuts"));
+      section?.querySelector("[data-toolbox-keyboard]")?.dispatchEvent(new win2.Event("chatgpt-toolbox:unmount-shortcuts"));
       section?.remove();
       section = null;
     };
@@ -5072,9 +5616,9 @@
       clear();
       section = controls(ctx, change);
       anchor.after(section);
-      section.querySelector("[data-toolbox-keyboard]")?.dispatchEvent(new win.Event("chatgpt-toolbox:mount-shortcuts", { bubbles: true }));
+      section.querySelector("[data-toolbox-keyboard]")?.dispatchEvent(new win2.Event("chatgpt-toolbox:mount-shortcuts", { bubbles: true }));
     }
-    const observer = new win.MutationObserver(() => {
+    const observer = new win2.MutationObserver(() => {
       if (section || doc.location.pathname === KEYBOARD_PATH) mount();
     });
     observer.observe(doc.documentElement, { childList: true, subtree: true, characterData: true });
@@ -5085,9 +5629,9 @@
         read: readActiveScope,
         watch: watchActiveScope
       },
-      { changed: mount, error: (e) => ctx.report("官网快捷键账户", String(e)) }
+      { changed: mount, error: (e) => ctx.report(tr("官网快捷键账户"), String(e)) }
     );
-    win.addEventListener("storage", (event) => forgetCachedBindings(doc, event), {
+    win2.addEventListener("storage", (event) => forgetCachedBindings(doc, event), {
       signal: ctx.signal
     });
     ctx.onCleanup(() => {
@@ -5099,21 +5643,21 @@
   }
 
   // site/route.ts
-  function onRouteChange(win, signal, changed) {
-    const navigation = win.navigation;
+  function onRouteChange(win2, signal, changed) {
+    const navigation = win2.navigation;
     if (navigation) navigation.addEventListener("currententrychange", changed, { signal });
-    else win.addEventListener("popstate", changed, { signal });
+    else win2.addEventListener("popstate", changed, { signal });
   }
-  function navigateWithin(win, path) {
-    const index = win.history.state?.idx;
+  function navigateWithin(win2, path) {
+    const index = win2.history.state?.idx;
     if (typeof index !== "number") {
-      win.location.assign(path);
+      win2.location.assign(path);
       return;
     }
     const key2 = Math.random().toString(36).slice(2, 10);
     const state = { usr: null, key: key2, idx: index + 1 };
-    win.history.pushState(state, "", path);
-    win.dispatchEvent(new win.PopStateEvent("popstate", { state }));
+    win2.history.pushState(state, "", path);
+    win2.dispatchEvent(new win2.PopStateEvent("popstate", { state }));
   }
 
   // site/input/locked-new-chat.ts
@@ -5190,9 +5734,9 @@
     return button2.matches(NEW_CHAT_ACTION) || NEW_CHAT_NAME.test((button2.getAttribute("aria-label") || button2.textContent).trim());
   }
   function watchNewChatGesture(doc, signal, handle) {
-    const win = doc.defaultView;
+    const win2 = doc.defaultView;
     const options = { capture: true, signal };
-    win.addEventListener(
+    win2.addEventListener(
       "keydown",
       (e) => {
         if (e.isTrusted && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.code === "KeyO")
@@ -5200,7 +5744,7 @@
       },
       options
     );
-    win.addEventListener(
+    win2.addEventListener(
       "click",
       (e) => {
         if (e.isTrusted && isNewChatControl(doc, e.target)) handle(e);
@@ -5211,9 +5755,9 @@
 
   // features/input/locked-new-chat.ts
   function installLockedNewChat(ctx) {
-    const { doc, win, signal } = ctx;
+    const { doc, win: win2, signal } = ctx;
     watchNewChatGesture(doc, signal, (event) => {
-      if (!(event instanceof win.KeyboardEvent) || !openLockedComposer(doc)) return;
+      if (!(event instanceof win2.KeyboardEvent) || !openLockedComposer(doc)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     });
@@ -5222,13 +5766,13 @@
   // features/input/index.ts
   var input = {
     id: "input",
-    name: "输入、快捷键和 Prompt",
-    description: "发送和换行、自定义翻译、复制提示词开新对话。",
+    name: tr("输入、快捷键和 Prompt"),
+    description: tr("发送和换行、自定义翻译、复制提示词开新对话。"),
     fields: inputFields,
     actions: [
       {
         id: "native-keyboard",
-        label: "快捷键设置…",
+        label: tr("快捷键设置…"),
         menu: true,
         run(ctx) {
           if (ctx.doc.location.pathname === KEYBOARD_PATH) {
@@ -5389,16 +5933,16 @@
     const state = nativeController(ctx.doc);
     const row = state && nativeLevels(state).find((level2) => levelSelected(state, level2));
     if (!state || !row) {
-      ctx.notify("还没读到当前档位，请在有输入框的页面再试");
+      ctx.notify(tr("还没读到当前档位，请在有输入框的页面再试"));
       return;
     }
     const level = { ...row, tier: state.tier };
     ctx.settings.set(KEY, level);
-    ctx.notify("新对话默认使用 " + describe(level));
+    ctx.notify(tr("新对话默认使用 {0}", describe(level)));
   }
   function useSiteDefault(ctx) {
     ctx.settings.set(KEY, false);
-    ctx.notify("新对话改用官网默认档位");
+    ctx.notify(tr("新对话改用官网默认档位"));
   }
   function newChatDefault(ctx) {
     const { doc, signal } = ctx;
@@ -5415,7 +5959,7 @@
         ctx.diagnose(
           name,
           ok,
-          (ok ? "官网已确认 " : "官网没有确认 ") + describe(level) + " · site/models/levels.ts"
+          ok ? tr("官网已确认 {0} · site/models/levels.ts", describe(level)) : tr("官网没有确认 {0} · site/models/levels.ts", describe(level))
         );
       });
     };
@@ -5435,7 +5979,7 @@
         tries = tries.filter((time) => now - time < PURE_WINDOW_MS);
         if (tries.length >= PURE_TRIES) return;
         tries.push(now);
-        choose(RESTRICTED, "保持纯 Instant");
+        choose(RESTRICTED, tr("保持纯 Instant"));
       },
       /** 用户点了新建对话。首页地址不变时，只有这个手势能说明是另一段新对话。 */
       restart() {
@@ -5465,7 +6009,7 @@
         );
         if (!ready) return false;
         done = true;
-        choose(wanted, "新对话默认档位");
+        choose(wanted, tr("新对话默认档位"));
         return true;
       }
     };
@@ -5475,13 +6019,13 @@
   var steps2 = [
     {
       key: "model.lower",
-      label: "模型降一档",
+      label: tr("模型降一档"),
       defaultValue: reservedModelBindings.lower,
       action: { step: -1 }
     },
     {
       key: "model.raise",
-      label: "模型升一档（不会升到 Pro）",
+      label: tr("模型升一档（不会升到 Pro）"),
       defaultValue: reservedModelBindings.raise,
       action: { step: 1 }
     }
@@ -5513,7 +6057,7 @@
     ...steps2,
     ...picks.map(({ key: key2, label: label4, version, model, effort }, index) => ({
       key: key2,
-      label: "选择 " + label4,
+      label: tr("选择 {0}", label4),
       defaultValue: `Alt+Digit${index + 1},Alt+Numpad${index + 1}`,
       action: { pick: { version, model, effort }, label: label4 }
     }))
@@ -5532,9 +6076,9 @@
     );
   }
   function registerModelKeys(ctx, run) {
-    const current = (index) => ctx.settings.get(bindings2[index].key, bindings2[index].defaultValue);
+    const current2 = (index) => ctx.settings.get(bindings2[index].key, bindings2[index].defaultValue);
     const find = (matches2) => {
-      const index = bindings2.findIndex((_, i) => matches2(current(i)));
+      const index = bindings2.findIndex((_, i) => matches2(current2(i)));
       return bindings2[index]?.action;
     };
     ctx.onCleanup(
@@ -5563,7 +6107,7 @@
   var ROOM2 = 130;
   var GAP = 16;
   function makeLevelCard(ctx) {
-    const { doc, win, signal } = ctx;
+    const { doc, win: win2, signal } = ctx;
     const host = doc.createElement("div");
     host.dataset.toolboxUi = "level";
     const style2 = doc.createElement("style");
@@ -5577,7 +6121,7 @@
     host.attachShadow({ mode: "open" }).append(style2, card);
     let timeout = 0;
     ctx.onCleanup(() => {
-      win.clearTimeout(timeout);
+      win2.clearTimeout(timeout);
       host.remove();
     });
     return (level, message = "") => {
@@ -5588,13 +6132,13 @@
       title.textContent = level.title ?? level.family;
       note.textContent = message;
       card.style.setProperty("--rank", `var(--cgt-rank-${levelRank(level)})`);
-      const above = win.innerHeight - box.bottom < ROOM2;
+      const above = win2.innerHeight - box.bottom < ROOM2;
       card.style.left = box.left + box.width / 2 + "px";
-      card.style.bottom = above ? win.innerHeight - box.top + GAP + "px" : "auto";
+      card.style.bottom = above ? win2.innerHeight - box.top + GAP + "px" : "auto";
       card.style.top = above ? "auto" : box.bottom + GAP + "px";
       card.classList.add("on");
-      win.clearTimeout(timeout);
-      timeout = win.setTimeout(() => card.classList.remove("on"), message ? 2800 : 1500);
+      win2.clearTimeout(timeout);
+      timeout = win2.setTimeout(() => card.classList.remove("on"), message ? 2800 : 1500);
     };
   }
 
@@ -5616,8 +6160,12 @@
       void chooseLevel(doc, level, signal).then((ok) => {
         if (signal.aborted || own !== latest) return;
         if (ok) tell(label4, "");
-        else tell("官网没有切换到 " + label4 + "，请在模型菜单里选择");
-        ctx.diagnose("模型切换", ok, (ok ? "官网已确认 " : "官网没有确认 ") + label4);
+        else tell(tr("官网没有切换到 {0}，请在模型菜单里选择", label4));
+        ctx.diagnose(
+          tr("模型切换"),
+          ok,
+          ok ? tr("官网已确认 {0}", label4) : tr("官网没有确认 {0}", label4)
+        );
       });
     }
     registerModelKeys(ctx, (action2) => {
@@ -5626,17 +6174,17 @@
       const temporary = temporaryChat(doc);
       if ("pick" in action2) {
         const { pick } = action2;
-        if (state.unavailableHere(pick.model)) tell("官网在这个项目里不提供 " + action2.label);
+        if (state.unavailableHere(pick.model)) tell(tr("官网在这个项目里不提供 {0}", action2.label));
         else if (temporary && !nativeLevels(state).some((row) => sameSelection(row, pick)))
-          tell("官网的临时对话不提供 " + action2.label + "，可以用升降档快捷键换档");
+          tell(tr("官网的临时对话不提供 {0}，可以用升降档快捷键换档", action2.label));
         else choose(pick, action2.label);
         return true;
       }
       const next = steppedLevel(state, action2.step, temporary);
       if (next) choose(next, next.label);
       else if (!temporary && !state.selected.thinkingEffort || !steps(state, temporary).length)
-        tell("当前模型没有可调的档位，请从模型菜单选");
-      else tell(action2.step > 0 ? "已经是最高档，Pro 请从模型菜单选" : "已经是最低档");
+        tell(tr("当前模型没有可调的档位，请从模型菜单选"));
+      else tell(action2.step > 0 ? tr("已经是最高档，Pro 请从模型菜单选") : tr("已经是最低档"));
       return true;
     });
     for (const type of ["pointerdown", "keydown"])
@@ -5660,12 +6208,14 @@
   }
   var models = {
     id: "models",
-    name: "模型快捷键与默认档位",
-    description: "新对话默认使用 6.3 Astra Medium 加 Fast，加锁和临时聊天用不了新模型，默认 6.2 Instant。快捷键升降档或直接选档，不会误入 Pro。",
+    name: tr("模型快捷键与默认档位"),
+    description: tr(
+      "新对话默认使用 6.3 Astra Medium 加 Fast，加锁和临时聊天用不了新模型，默认 6.2 Instant。快捷键升降档或直接选档，不会误入 Pro。"
+    ),
     fields: modelFields,
     actions: [
-      { id: "models.save-default", label: "把当前档位设为新对话默认", run: saveCurrentAsDefault },
-      { id: "models.site-default", label: "新对话使用官网默认档位", run: useSiteDefault }
+      { id: "models.save-default", label: tr("把当前档位设为新对话默认"), run: saveCurrentAsDefault },
+      { id: "models.site-default", label: tr("新对话使用官网默认档位"), run: useSiteDefault }
     ],
     start: start2
   };
@@ -5692,12 +6242,12 @@
     return activeConversation(doc) !== null || isDots(doc);
   }
   function opensHistoryEntry(doc, event) {
-    const win = doc.defaultView;
+    const win2 = doc.defaultView;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented)
       return false;
-    let target2 = event.target instanceof win.Element ? event.target : null;
+    let target2 = event.target instanceof win2.Element ? event.target : null;
     if (!target2) return false;
-    if (event instanceof win.KeyboardEvent) {
+    if (event instanceof win2.KeyboardEvent) {
       if (event.key !== "Enter" || event.repeat || event.isComposing || event.keyCode === 229)
         return false;
       if (target2.matches('input[role="combobox"]')) {
@@ -5715,16 +6265,16 @@
     return link.origin === doc.location.origin && conversationFromPath(link.pathname) !== null;
   }
   function scrollParent(doc, child, viewportOnly) {
-    const win = doc.defaultView;
-    if (!win) return null;
+    const win2 = doc.defaultView;
+    if (!win2) return null;
     for (let el = child.parentElement; el && el !== doc.body; el = el.parentElement) {
-      const overflow = win.getComputedStyle(el).overflowY;
+      const overflow = win2.getComputedStyle(el).overflowY;
       if (el.clientHeight > 0 && /^(auto|scroll|overlay)$/.test(overflow)) {
         if (!viewportOnly || el.scrollHeight > el.clientHeight) return el;
       }
     }
     const root = doc.scrollingElement;
-    return root instanceof win.HTMLElement && (!viewportOnly || root.scrollHeight > root.clientHeight) ? root : null;
+    return root instanceof win2.HTMLElement && (!viewportOnly || root.scrollHeight > root.clientHeight) ? root : null;
   }
   function findReadingSurface(doc, previous) {
     const page = activePage(doc);
@@ -5784,14 +6334,14 @@
     return previous ? [previous, ...parts.filter((part) => part !== previous)] : parts;
   }
   function viewportOf(host) {
-    const win = host.ownerDocument.defaultView;
+    const win2 = host.ownerDocument.defaultView;
     const rect = host.getBoundingClientRect();
     const documentScroll = host === host.ownerDocument.scrollingElement;
     return {
       top: documentScroll ? 0 : Math.max(0, rect.top + host.clientTop),
-      bottom: documentScroll ? win.innerHeight : Math.min(win.innerHeight, rect.bottom),
+      bottom: documentScroll ? win2.innerHeight : Math.min(win2.innerHeight, rect.bottom),
       left: documentScroll ? 0 : Math.max(0, rect.left + host.clientLeft),
-      right: documentScroll ? win.innerWidth : Math.min(win.innerWidth, rect.right)
+      right: documentScroll ? win2.innerWidth : Math.min(win2.innerWidth, rect.right)
     };
   }
   var SEPARATE_SCROLL_AREAS = `dialog, [role="dialog"], [aria-modal="true"], [role="menu"], [role="listbox"], [popover], nav, [role="navigation"], aside, [${ACTIVE_PAGE_ATTRIBUTE}="false"]`;
@@ -5848,7 +6398,7 @@
       aliases,
       turnId,
       element: element2,
-      label: leadText(element2) || (role === "user" ? "用户消息" : "助手回复")
+      label: leadText(element2) || (role === "user" ? tr("用户消息") : tr("助手回复"))
     };
   }
   function mountedMessages(doc) {
@@ -6006,7 +6556,7 @@
     return Math.max(1, Math.ceil((pin.created + PIN_LIFETIME - now) / 864e5));
   }
   function pinTitle(pin) {
-    return pin.target.label || "已保存的位置";
+    return pin.target.label || tr("已保存的位置");
   }
 
   // features/navigator/storage.ts
@@ -6022,17 +6572,17 @@
     opening = null;
     channel = null;
     closed = false;
-    constructor(win, scope, changed) {
-      this.win = win;
+    constructor(win2, scope, changed) {
+      this.win = win2;
       this.scope = scope;
       this.changed = changed;
-      if (typeof win.BroadcastChannel === "function") {
-        this.channel = new win.BroadcastChannel(CHANNEL + "-" + scope);
+      if (typeof win2.BroadcastChannel === "function") {
+        this.channel = new win2.BroadcastChannel(CHANNEL + "-" + scope);
         this.channel.onmessage = changed;
       }
     }
     open() {
-      if (this.closed) return Promise.reject(new Error("对话目录已关闭"));
+      if (this.closed) return Promise.reject(new Error(tr("对话目录已关闭")));
       this.opening ??= new Promise((resolve, reject) => {
         const request = this.win.indexedDB.open(DATABASE + "-" + this.scope, VERSION);
         request.onupgradeneeded = () => {
@@ -6044,7 +6594,7 @@
           const db = request.result;
           if (this.closed) {
             db.close();
-            reject(new Error("对话目录已关闭"));
+            reject(new Error(tr("对话目录已关闭")));
             return;
           }
           db.onversionchange = () => {
@@ -6053,7 +6603,7 @@
           };
           resolve(db);
         };
-        request.onerror = () => reject(request.error ?? new Error("无法打开图钉数据库"));
+        request.onerror = () => reject(request.error ?? new Error(tr("无法打开图钉数据库")));
       }).catch((error) => {
         this.opening = null;
         throw error;
@@ -6077,7 +6627,7 @@
           }
         };
         tx.oncomplete = () => resolve(touched);
-        tx.onabort = () => reject(tx.error ?? new Error("保存图钉失败"));
+        tx.onabort = () => reject(tx.error ?? new Error(tr("保存图钉失败")));
       });
       if (!written || this.closed) return;
       this.changed();
@@ -6089,7 +6639,7 @@
         const tx = db.transaction(TABLE, "readonly");
         const request = tx.objectStore(TABLE).getAll();
         tx.oncomplete = () => resolve(request.result.filter(isPin).filter((pin) => !expired(pin, now)));
-        tx.onabort = () => reject(tx.error ?? request.error ?? new Error("读取图钉失败"));
+        tx.onabort = () => reject(tx.error ?? request.error ?? new Error(tr("读取图钉失败")));
       });
     }
     /** edit 根据事务内的最新图钉决定新增或移除哪一个。 */
@@ -6154,7 +6704,7 @@
         this.ctx.diagnose(
           "navigator.storage",
           false,
-          "无法打开此账号的图钉。可在工具箱诊断中重新打开导航重试。"
+          tr("无法打开此账号的图钉。可在工具箱诊断中重新打开导航重试。")
         );
         this.loading = null;
       });
@@ -6164,7 +6714,7 @@
       const scope = await readActiveScope(this.ctx.doc);
       if (generation !== this.generation || this.ctx.signal.aborted) return;
       if (!scope) {
-        this.ctx.diagnose("navigator.storage", null, "尚未确认官网账号，目前可使用本页目录。");
+        this.ctx.diagnose("navigator.storage", null, tr("尚未确认官网账号，目前可使用本页目录。"));
         this.loading = null;
         return;
       }
@@ -6174,21 +6724,21 @@
       await this.reload();
     }
     async reload() {
-      const current = this.current;
-      if (!current) return;
+      const current2 = this.current;
+      if (!current2) return;
       const ticket = ++this.readNumber;
-      const stale = () => this.current !== current || this.ctx.signal.aborted;
+      const stale = () => this.current !== current2 || this.ctx.signal.aborted;
       try {
-        const pins = await current.store.read(Date.now());
+        const pins = await current2.store.read(Date.now());
         if (stale() || ticket !== this.readNumber) return;
         this.pins = pins;
         this.available = true;
-        this.ctx.diagnose("navigator.storage", true, "当前账号的图钉可读。");
+        this.ctx.diagnose("navigator.storage", true, tr("当前账号的图钉可读。"));
       } catch {
         if (stale()) return;
         this.pins = [];
         this.available = false;
-        this.ctx.diagnose("navigator.storage", false, "当前账号的图钉读取失败。");
+        this.ctx.diagnose("navigator.storage", false, tr("当前账号的图钉读取失败。"));
       }
       this.refresh();
     }
@@ -6196,17 +6746,17 @@
     async edit(change) {
       const started = this.generation;
       await this.ensure();
-      const current = this.current;
+      const current2 = this.current;
       const verified = await readActiveScope(this.ctx.doc).catch(() => null);
-      if (this.generation !== started || !current || current !== this.current || current.id !== verified || this.ctx.signal.aborted) {
-        this.ctx.notify("请先等待官网确认当前账号，再保存图钉。");
+      if (this.generation !== started || !current2 || current2 !== this.current || current2.id !== verified || this.ctx.signal.aborted) {
+        this.ctx.notify(tr("请先等待官网确认当前账号，再保存图钉。"));
         return false;
       }
       try {
-        await current.store.change(change, Date.now());
+        await current2.store.change(change, Date.now());
         return true;
       } catch {
-        if (!this.ctx.signal.aborted) this.ctx.notify("此项未能保存，原有图钉保持可用。");
+        if (!this.ctx.signal.aborted) this.ctx.notify(tr("此项未能保存，原有图钉保持可用。"));
         return false;
       }
     }
@@ -6385,15 +6935,15 @@
 
   // features/navigator/motion.ts
   var RETURNABLE = 12e4;
-  function pause(win, signal, ms) {
+  function pause(win2, signal, ms) {
     if (signal.aborted) return Promise.resolve(false);
     return new Promise((resolve) => {
-      const timer2 = win.setTimeout(() => finish(true), ms);
+      const timer2 = win2.setTimeout(() => finish(true), ms);
       function cancel() {
         finish(false);
       }
       function finish(elapsed2) {
-        win.clearTimeout(timer2);
+        win2.clearTimeout(timer2);
         signal.removeEventListener("abort", cancel);
         resolve(elapsed2);
       }
@@ -6472,7 +7022,7 @@
     }
     /** 失去原句时只定位到已核实的消息，并告知用户文字可能发生变化。 */
     async position(target2, delta, signal) {
-      const { doc, win } = this.ctx;
+      const { doc, win: win2 } = this.ctx;
       const path = this.route();
       const seek = seeker(this.catalog, target2);
       for (let tick = 0; tick < 28 && !signal.aborted && path === this.route(); tick++) {
@@ -6484,13 +7034,13 @@
           const rect = offset !== null && textRect(hit.element, offset) || hit.element.getBoundingClientRect();
           this.scroll(host, host.scrollTop + rect.top - viewportFor(host).line - delta);
           if (target2.quote && offset === null)
-            this.ctx.notify("已定位到消息，原来钉住的文字可能已修改。");
+            this.ctx.notify(tr("已定位到消息，原来钉住的文字可能已修改。"));
           return true;
         }
         const top = seek(host);
         if (top === "unknown") return false;
         if (top !== null) this.scroll(host, top);
-        if (!await pause(win, signal, 110)) break;
+        if (!await pause(win2, signal, 110)) break;
       }
       return false;
     }
@@ -6500,12 +7050,12 @@
       if (target2.conversation && target2.conversation !== activeConversation(this.ctx.doc)) return;
       let found = await this.position(target2, 0, signal);
       if (!found && !signal.aborted && !this.catalog.known(target2)) {
-        this.ctx.notify("这条在更早的内容里，正在往上找…");
+        this.ctx.notify(tr("这条在更早的内容里，正在往上找…"));
         await this.climb(signal, () => !!this.catalog.find(target2));
         found = !signal.aborted && await this.position(target2, 0, signal);
       }
       if (!found && !signal.aborted)
-        this.ctx.notify("没有找到这条消息，它可能在另一个分支里，或者已被编辑。");
+        this.ctx.notify(tr("没有找到这条消息，它可能在另一个分支里，或者已被编辑。"));
       this.render();
     }
     async goBack() {
@@ -6558,7 +7108,7 @@
       const route = this.route();
       await this.climb(signal, () => false);
       if (signal.aborted || this.route() !== route) return;
-      this.ctx.notify("已收录官网本次载入的 " + this.catalog.order.length + " 条消息。");
+      this.ctx.notify(tr("已收录官网本次载入的 {0} 条消息。", this.catalog.order.length));
       if (restore?.target) {
         const restored = await this.position(restore.target, restore.delta, signal);
         if (!restored && !signal.aborted) this.toDistance(restore.below);
@@ -6585,7 +7135,7 @@
       this.catalog.refresh();
       const item = this.catalog.current();
       if (!item) {
-        this.ctx.notify("当前没有已加载的消息可钉住。");
+        this.ctx.notify(tr("当前没有已加载的消息可钉住。"));
         return;
       }
       const rect = item.element.getBoundingClientRect();
@@ -6602,7 +7152,7 @@
       const doc = this.ctx.doc;
       const target2 = destination(doc, this.catalog.items.get(item.key) ?? item);
       if (!target2.conversation) {
-        this.ctx.notify("对话保存后即可固定正文位置。");
+        this.ctx.notify(tr("对话保存后即可固定正文位置。"));
         return;
       }
       const text = item.element.textContent ?? "";
@@ -6636,7 +7186,7 @@
       }
       const url = savedConversationUrl(this.ctx.doc, pin.target.conversation, pin.target.path);
       if (!url) {
-        this.ctx.notify("这个图钉的对话标识无效。");
+        this.ctx.notify(tr("这个图钉的对话标识无效。"));
         return;
       }
       url.hash = new URLSearchParams({ "cgt-mark": pin.id }).toString();
@@ -6646,7 +7196,7 @@
 
   // features/navigator/dock.ts
   var BACK = "M9 6 4.5 10.5 9 15M5 10.5h9a5 5 0 0 1 0 10h-3";
-  var BACK_LABEL = "回到刚才读到的位置";
+  var BACK_LABEL = tr("回到刚才读到的位置");
   var MINUS = "M6 12h12";
   var RELOAD = "M19 12a7 7 0 1 1-2.05-4.95L19 9.1M19 4.5v4.6h-4.6";
   var SEARCH = "M15.5 15.5 20 20M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z";
@@ -6662,27 +7212,27 @@
   function navigationDock(doc, toggle, back) {
     const handle = doc.createElement("div");
     handle.className = "nav-handle";
-    const dock = action(doc, "≡", "轮次导航", toggle);
+    const dock = action(doc, "≡", tr("轮次导航"), toggle);
     dock.className = "dock";
-    dock.title = "点击展开；Esc 收起";
+    dock.title = tr("点击展开；Esc 收起");
     dock.setAttribute("aria-expanded", "false");
     const map = doc.createElement("span");
     map.className = "dock-map";
     dock.append(map);
-    const returnButton = action(doc, "返回", BACK_LABEL, back);
+    const returnButton = action(doc, tr("返回"), BACK_LABEL, back);
     returnButton.hidden = true;
     handle.append(dock, returnButton);
     return { handle, dock, returnButton };
   }
   function navigationHeader(doc, hide, scan, find) {
     const header = doc.createElement("header"), title = doc.createElement("h2");
-    title.textContent = "上下文导航";
-    const reload = action(doc, icon(doc, RELOAD), "载入完整目录", scan);
+    title.textContent = tr("上下文导航");
+    const reload = action(doc, icon(doc, RELOAD), tr("载入完整目录"), scan);
     header.append(
       title,
-      action(doc, icon(doc, MINUS), "收起上下文导航", hide),
+      action(doc, icon(doc, MINUS), tr("收起上下文导航"), hide),
       reload,
-      action(doc, icon(doc, SEARCH), "筛选条目", find)
+      action(doc, icon(doc, SEARCH), tr("筛选条目"), find)
     );
     return { header, reload };
   }
@@ -6691,10 +7241,10 @@
     const returning = action(doc, icon(doc, BACK), BACK_LABEL, back);
     footer.append(returning);
     for (const [glyph, label4, where] of [
-      ["⤒", "跳到第一项", "first"],
-      ["↑", "上一项", "previous"],
-      ["↓", "下一项", "next"],
-      ["⤓", "跳到最后一项", "last"]
+      ["⤒", tr("跳到第一项"), "first"],
+      ["↑", tr("上一项"), "previous"],
+      ["↓", tr("下一项"), "next"],
+      ["⤓", tr("跳到最后一项"), "last"]
     ]) {
       footer.append(action(doc, glyph, label4, () => list.jump(where)));
     }
@@ -6709,26 +7259,26 @@
   function resizeHandles(doc, box) {
     const grip = doc.createElement("div");
     grip.className = "resize-grip";
-    grip.title = "调整导航宽度";
+    grip.title = tr("调整导航宽度");
     box.append(grip);
     const corner = doc.createElement("div");
     corner.className = "resize-corner";
-    corner.title = "调整导航大小";
+    corner.title = tr("调整导航大小");
     box.append(corner);
     return { grip, corner };
   }
   var DOCK_SPACE = 26;
   function installLayout(ctx, box, header, onSize) {
-    const { win, doc, signal, settings } = ctx;
+    const { win: win2, doc, signal, settings } = ctx;
     const host = box.getRootNode().host;
     let width = saved(ctx, "width") ?? 168, height = saved(ctx, "height");
     let left = saved(ctx, "x"), top = saved(ctx, "y") ?? 64;
     const clamp2 = (n, lo, hi) => Math.min(Math.max(lo, hi), Math.max(lo, n));
     const apply2 = () => {
-      const w = clamp2(width, 140, win.innerWidth - 48);
-      const h = clamp2(height ?? Math.min(520, win.innerHeight * 0.7), 120, win.innerHeight - 12);
-      const x = clamp2(left ?? Infinity, 4, win.innerWidth - w - DOCK_SPACE);
-      const y = clamp2(top, 4, win.innerHeight - h - 4);
+      const w = clamp2(width, 140, win2.innerWidth - 48);
+      const h = clamp2(height ?? Math.min(520, win2.innerHeight * 0.7), 120, win2.innerHeight - 12);
+      const x = clamp2(left ?? Infinity, 4, win2.innerWidth - w - DOCK_SPACE);
+      const y = clamp2(top, 4, win2.innerHeight - h - 4);
       for (const [key2, n] of Object.entries({ x, y, w, h }))
         host.style.setProperty("--nav-" + key2, n + "px");
       onSize({ x, y, w });
@@ -6780,7 +7330,7 @@
     draggable(header, "move");
     draggable(grip, "width");
     draggable(corner, "size");
-    win.addEventListener("resize", apply2, { signal });
+    win2.addEventListener("resize", apply2, { signal });
     apply2();
     return apply2;
   }
@@ -6801,7 +7351,7 @@
       this.action = action2;
       this.outer = doc.createElement("div");
       this.outer.className = "nav-scroll";
-      this.outer.setAttribute("aria-label", "目录条目");
+      this.outer.setAttribute("aria-label", tr("目录条目"));
       this.outer.tabIndex = 0;
       this.inner = doc.createElement("div");
       this.inner.className = "nav-space";
@@ -6816,8 +7366,8 @@
     }
     jump(where) {
       const entries2 = this.rows.filter((row2) => row2.kind !== "heading");
-      const current = entries2.findIndex((row2) => row2.current);
-      const selected = current >= 0 ? current : entries2.findIndex((row2) => row2.id === this.selectedId);
+      const current2 = entries2.findIndex((row2) => row2.current);
+      const selected = current2 >= 0 ? current2 : entries2.findIndex((row2) => row2.id === this.selectedId);
       const at = where === "first" ? 0 : where === "last" ? entries2.length - 1 : Math.min(entries2.length - 1, Math.max(0, selected + (where === "previous" ? -1 : 1)));
       const row = entries2[at];
       if (row) {
@@ -6849,7 +7399,7 @@
       if (!this.rows.length) {
         const empty = this.doc.createElement("p");
         empty.className = "empty";
-        empty.textContent = "此处暂无条目";
+        empty.textContent = tr("此处暂无条目");
         fragment.append(empty);
       }
       this.inner.replaceChildren(fragment);
@@ -6885,8 +7435,8 @@
         remove.type = "button";
         remove.className = "remove";
         remove.textContent = "×";
-        remove.title = "移除图钉";
-        remove.setAttribute("aria-label", "移除图钉");
+        remove.title = tr("移除图钉");
+        remove.setAttribute("aria-label", tr("移除图钉"));
         remove.onclick = () => this.action(row, "remove");
         el.append(remove);
       }
@@ -6934,13 +7484,13 @@
         returnButton: this.returnButton
       } = navigationDock(ctx.doc, () => this.open ? this.hide() : this.show(), actions2.back));
       this.box = this.el("section", "nav-box");
-      this.box.setAttribute("aria-label", "对话导航");
+      this.box.setAttribute("aria-label", tr("对话导航"));
       this.box.hidden = true;
       const nav = this.el("nav");
-      nav.setAttribute("aria-label", "查看类别");
+      nav.setAttribute("aria-label", tr("查看类别"));
       for (const [id, name] of [
-        ["messages", "目录"],
-        ["pins", "图钉"]
+        ["messages", tr("目录")],
+        ["pins", tr("图钉")]
       ]) {
         const button2 = this.btn(name, () => this.select(id));
         this.tabs.set(id, button2);
@@ -6949,8 +7499,8 @@
       const line2 = this.el("div", "entry-filters");
       this.search = this.el("input");
       this.search.type = "search";
-      this.search.placeholder = "筛选条目";
-      this.search.setAttribute("aria-label", "筛选条目");
+      this.search.placeholder = tr("筛选条目");
+      this.search.setAttribute("aria-label", tr("筛选条目"));
       this.search.oninput = () => {
         this.filters.query = this.search.value;
         this.actions.refresh();
@@ -7057,14 +7607,14 @@
       }
       this.toolsKey = key2;
       const controls2 = [];
-      this.reload.title = scanning ? "停止载入" : "载入完整目录";
+      this.reload.title = scanning ? tr("停止载入") : tr("载入完整目录");
       this.reload.setAttribute("aria-label", this.reload.title);
       if (section !== "messages") {
         const scope = this.el("select");
-        scope.setAttribute("aria-label", "会话范围");
+        scope.setAttribute("aria-label", tr("会话范围"));
         for (const [value, text] of [
-          ["local", "本对话"],
-          ["all", "全部对话"]
+          ["local", tr("本对话")],
+          ["all", tr("全部对话")]
         ]) {
           const opt = this.el("option");
           opt.value = value;
@@ -7079,7 +7629,7 @@
         controls2.push(scope);
       }
       if (section === "pins") {
-        const pin = this.btn("钉住阅读位置", this.actions.pin);
+        const pin = this.btn(tr("钉住阅读位置"), this.actions.pin);
         pin.disabled = !saved2;
         controls2.push(pin);
       }
@@ -7146,12 +7696,12 @@
           button2 = doc.createElement("button");
           button2.type = "button";
           button2.className = "pin";
-          button2.textContent = "钉";
+          button2.textContent = tr("钉");
           this.root.append(button2);
           this.nodes.set(pin.id, button2);
         }
-        button2.title = "定位图钉，Option 或 Alt 点击可移除";
-        button2.setAttribute("aria-label", "定位图钉 · " + pinTitle(pin));
+        button2.title = tr("定位图钉，Option 或 Alt 点击可移除");
+        button2.setAttribute("aria-label", tr("定位图钉 · {0}", pinTitle(pin)));
         button2.onclick = (event) => this.select(pin, event.altKey);
         button2.style.left = Math.min(view.innerWidth - 26, Math.max(2, bound.left - 29 - count * 24)) + "px";
         button2.style.top = Math.max(1, rect.top) + "px";
@@ -7194,11 +7744,11 @@
     for (const pin of shown2) {
       if (filters.all && group !== pin.target.conversation) {
         group = pin.target.conversation;
-        const title2 = pin.target.title || "已保存对话";
+        const title2 = pin.target.title || tr("已保存对话");
         rows.push({ id: "group-" + group, kind: "heading", title: title2, hint: title2 });
       }
       const title = pinTitle(pin);
-      const hint = title + "\n" + daysLeft(pin, now) + " 天后自动清理";
+      const hint = tr("{0}\n{1} 天后自动清理", title, daysLeft(pin, now));
       rows.push({ id: pin.id, kind: "pin", title, hint });
     }
     return rows;
@@ -7253,8 +7803,8 @@
       this.panel.show();
     }
     bind() {
-      const { doc, win, signal } = this.ctx;
-      const observe = new win.MutationObserver((changes) => {
+      const { doc, win: win2, signal } = this.ctx;
+      const observe = new win2.MutationObserver((changes) => {
         if (this.route !== doc.location.pathname) {
           this.routeChange();
           return;
@@ -7274,9 +7824,9 @@
         this.render();
         this.schedule();
       });
-      win.addEventListener("popstate", () => this.routeChange(), { signal });
-      win.addEventListener("hashchange", () => this.schedule(), { signal });
-      win.addEventListener(
+      win2.addEventListener("popstate", () => this.routeChange(), { signal });
+      win2.addEventListener("hashchange", () => this.schedule(), { signal });
+      win2.addEventListener(
         "focus",
         () => {
           void this.library.reload();
@@ -7301,8 +7851,8 @@
       doc.addEventListener("click", (event) => this.pageClick(event), { signal, capture: true });
       doc.addEventListener("keydown", (event) => this.key(event), { signal });
       this.ctx.onCleanup(() => {
-        win.clearTimeout(this.timer);
-        win.cancelAnimationFrame(this.frame);
+        win2.clearTimeout(this.timer);
+        win2.cancelAnimationFrame(this.frame);
         observe.disconnect();
         unwatch();
         this.motion.reset();
@@ -7394,8 +7944,8 @@
       const next = matchesShortcut(event, this.ctx.settings.get(NEXT, "Meta+ArrowDown"));
       if (!previous && !next) return;
       this.catalog.refresh();
-      const current = this.catalog.current();
-      const index = this.catalog.order.indexOf(current?.key ?? "");
+      const current2 = this.catalog.current();
+      const index = this.catalog.order.indexOf(current2?.key ?? "");
       const key2 = this.catalog.order[index + (previous ? -1 : 1)];
       const target2 = key2 && this.catalog.items.get(key2);
       if (!target2) return;
@@ -7439,16 +7989,18 @@
   var instances = /* @__PURE__ */ new WeakMap();
   var navigator_default = {
     id: "conversation-navigator",
-    name: "长对话目录与图钉",
-    description: "按消息跳转、返回阅读位置。用 Option 或 Alt 点击正文保存图钉，图钉保留 30 天后自动清理。",
+    name: tr("长对话目录与图钉"),
+    description: tr(
+      "按消息跳转、返回阅读位置。用 Option 或 Alt 点击正文保存图钉，图钉保留 30 天后自动清理。"
+    ),
     fields: [
-      { key: PREVIOUS, kind: "shortcut", label: "上一条消息", defaultValue: "Meta+ArrowUp" },
-      { key: NEXT, kind: "shortcut", label: "下一条消息", defaultValue: "Meta+ArrowDown" }
+      { key: PREVIOUS, kind: "shortcut", label: tr("上一条消息"), defaultValue: "Meta+ArrowUp" },
+      { key: NEXT, kind: "shortcut", label: tr("下一条消息"), defaultValue: "Meta+ArrowDown" }
     ],
     actions: [
       {
         id: "open",
-        label: "打开对话目录",
+        label: tr("打开对话目录"),
         menu: true,
         run(ctx) {
           instances.get(ctx.doc)?.open();
@@ -7510,40 +8062,44 @@
   }
   var boldColors = {
     id: "assistant-bold-colors",
-    name: "回复加粗上色",
-    description: "浅色主题使用紫色，深色主题使用绿色。",
+    name: tr("回复加粗上色"),
+    description: tr("浅色主题使用紫色，深色主题使用绿色。"),
     start(ctx) {
       addStyle(ctx, assistantEmphasis);
     }
   };
   var sentMessageColor = {
     id: "sent-message-color",
-    name: "我的消息和发送键上色",
-    description: "浅色主题里自己的消息用淡粉色。输入框的语音、发送和停止按钮浅色用紫色，深色用绿色。Dot 保留它自己的颜色。",
+    name: tr("我的消息和发送键上色"),
+    description: tr(
+      "浅色主题里自己的消息用淡粉色。输入框的语音、发送和停止按钮浅色用紫色，深色用绿色。Dot 保留它自己的颜色。"
+    ),
     start(ctx) {
       addStyle(ctx, sentColor);
     }
   };
   var selectionContrast = {
     id: "user-selection-contrast",
-    name: "自己消息的选区换色",
-    description: "在自己发送的内容中选中文字时用不透明的浅蓝底，Dot 里也一样。",
+    name: tr("自己消息的选区换色"),
+    description: tr("在自己发送的内容中选中文字时用不透明的浅蓝底，Dot 里也一样。"),
     start(ctx) {
       addStyle(ctx, userSelection);
     }
   };
   var composerDisclaimer = {
     id: "hide-composer-disclaimer",
-    name: "隐藏输入框底部提示",
-    description: "收起“ChatGPT can make mistakes”整行及其占用的高度。",
+    name: tr("隐藏输入框底部提示"),
+    description: tr("收起“ChatGPT can make mistakes”整行及其占用的高度。"),
     start(ctx) {
       addStyle(ctx, hideComposerDisclaimer);
     }
   };
   var proseFont = {
     id: "chat-prose-font",
-    name: "对话正文字体",
-    description: "和 ChatGPT 对话的消息正文、输入框使用 OpenAI Sans，网站其余界面不变。公式另有开关。",
+    name: tr("对话正文字体"),
+    description: tr(
+      "和 ChatGPT 对话的消息正文、输入框使用 OpenAI Sans，网站其余界面不变。公式另有开关。"
+    ),
     start(ctx) {
       addStyle(ctx, chatFont);
     }
@@ -7631,8 +8187,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   ];
   var bytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
   async function apply(ctx) {
-    const { win, doc, signal } = ctx;
-    const faces = FONTS.map(([name, data, look]) => new win.FontFace(name, bytes(data), look));
+    const { win: win2, doc, signal } = ctx;
+    const faces = FONTS.map(([name, data, look]) => new win2.FontFace(name, bytes(data), look));
     await Promise.all(faces.map((face) => face.load()));
     if (signal.aborted) return;
     for (const face of faces) doc.fonts.add(face);
@@ -7643,12 +8199,14 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   }
   var formulaFont = {
     id: "handwritten-formula",
-    name: "公式手写体",
-    description: "普通对话里的数学公式换成 CuteNote 手写字形，正文、代码和 Dot 不变。少数字体里没有的符号仍用官网字形。",
+    name: tr("公式手写体"),
+    description: tr(
+      "普通对话里的数学公式换成 CuteNote 手写字形，正文、代码和 Dot 不变。少数字体里没有的符号仍用官网字形。"
+    ),
     start(ctx) {
       const idle = ctx.win.requestIdleCallback(
         () => {
-          apply(ctx).catch((error) => ctx.report("公式手写体", errorText(error)));
+          apply(ctx).catch((error) => ctx.report(tr("公式手写体"), errorText(error)));
         },
         { timeout: 1e3 }
       );
@@ -7668,14 +8226,14 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     }
   }
   function onComposerSubmit(doc, signal, owner, submitted) {
-    const win = doc.defaultView;
+    const win2 = doc.defaultView;
     onComposerKey(doc, owner, signal, (event) => {
       if (event.key === "Enter" && !event.repeat) submitted(false);
     });
-    win.addEventListener(
+    win2.addEventListener(
       "click",
       (event) => {
-        if (!(event.target instanceof win.Element)) return;
+        if (!(event.target instanceof win2.Element)) return;
         const button2 = event.target.closest("button");
         if (button2 && (composer(doc)?.contains(button2) || button2.closest("[data-composer-body]")))
           submitted(queueing.has(doc));
@@ -7696,15 +8254,15 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const scan = walker(root);
     let priorChars = 0;
     let tail = "";
-    let current;
-    while (current = scan.nextNode()) {
-      const text = current;
+    let current2;
+    while (current2 = scan.nextNode()) {
+      const text = current2;
       if (text === point.text) {
         const offset = Math.min(Math.max(0, point.offset), text.length);
         const before = (tail + text.data.slice(Math.max(0, offset - SIDE), offset)).slice(-SIDE);
         let after = text.data.slice(offset, offset + SIDE);
-        while (after.length < SIDE && (current = scan.nextNode())) {
-          after += current.data.slice(0, SIDE - after.length);
+        while (after.length < SIDE && (current2 = scan.nextNode())) {
+          after += current2.data.slice(0, SIDE - after.length);
         }
         return { before, after, at: priorChars + offset };
       }
@@ -7736,9 +8294,9 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const scan = walker(root);
     const texts = [];
     const pieces = [];
-    let current;
-    while (current = scan.nextNode()) {
-      const text = current;
+    let current2;
+    while (current2 = scan.nextNode()) {
+      const text = current2;
       if (text.length) {
         texts.push(text);
         pieces.push(text.data);
@@ -7898,8 +8456,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     unwatch = null;
     busy = false;
     /** displaced 回答官网滚到 top 后需不需要扶正。每次滚动都会问，不要在里面量尺寸。 */
-    constructor(win, displaced, correct) {
-      this.win = win;
+    constructor(win2, displaced, correct) {
+      this.win = win2;
       this.displaced = displaced;
       this.correct = correct;
     }
@@ -8020,13 +8578,13 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   function wheelDirection(data) {
     return data === UP ? -1 : data === DOWN ? 1 : 0;
   }
-  function consumesWheel(win, event) {
+  function consumesWheel(win2, event) {
     for (const node of event.composedPath()) {
-      if (!(node instanceof win.Element)) continue;
+      if (!(node instanceof win2.Element)) continue;
       const maximum = node.scrollHeight - node.clientHeight;
       if (maximum <= 0) continue;
-      const style2 = win.getComputedStyle(node);
-      const root = node === win.document.scrollingElement;
+      const style2 = win2.getComputedStyle(node);
+      const root = node === win2.document.scrollingElement;
       if (!/^(?:auto|scroll|overlay)$/.test(style2.overflowY) && !(root && !/^(?:hidden|clip)$/.test(style2.overflowY)))
         continue;
       if ((event.deltaY < 0 ? node.scrollTop > 0 : node.scrollTop < maximum - 0.5) || /^(?:contain|none)$/.test(style2.overscrollBehaviorY))
@@ -8034,22 +8592,22 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     }
     return false;
   }
-  function startYouTubeWheel(win) {
-    if (win === win.parent || win.parent !== win.top || !youtubeEmbed(win.location.href)) return;
-    const parentOrigin = win.location.ancestorOrigins?.[0] ?? absoluteUrl(win.document.referrer)?.origin;
+  function startYouTubeWheel(win2) {
+    if (win2 === win2.parent || win2.parent !== win2.top || !youtubeEmbed(win2.location.href)) return;
+    const parentOrigin = win2.location.ancestorOrigins?.[0] ?? absoluteUrl(win2.document.referrer)?.origin;
     if (parentOrigin !== CHATGPT) return;
-    const frame = win;
+    const frame = win2;
     if (frame[installed]) return;
     frame[installed] = true;
-    win.addEventListener(
+    win2.addEventListener(
       "wheel",
       (event) => {
-        if (!event.isTrusted || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !Number.isFinite(event.deltaY) || !(Math.abs(event.deltaY) > Math.max(Math.abs(event.deltaX), Math.abs(event.deltaZ))) || win.document.fullscreenElement || consumesWheel(win, event))
+        if (!event.isTrusted || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !Number.isFinite(event.deltaY) || !(Math.abs(event.deltaY) > Math.max(Math.abs(event.deltaX), Math.abs(event.deltaZ))) || win2.document.fullscreenElement || consumesWheel(win2, event))
           return;
         const direction = event.deltaY < 0 ? UP : DOWN;
-        win.setTimeout(() => {
-          if (!event.defaultPrevented && !win.document.fullscreenElement)
-            win.parent.postMessage(direction, CHATGPT);
+        win2.setTimeout(() => {
+          if (!event.defaultPrevented && !win2.document.fullscreenElement)
+            win2.parent.postMessage(direction, CHATGPT);
         }, 0);
       },
       { passive: true }
@@ -8150,25 +8708,25 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     constructor(ctx, signal, hooks) {
       this.ctx = ctx;
       this.hooks = hooks;
-      const { doc, win } = ctx;
+      const { doc, win: win2 } = ctx;
       const capture = { capture: true, passive: true, signal };
       doc.addEventListener("scroll", this.onScroll, capture);
       doc.addEventListener("wheel", this.onWheel, capture);
       doc.addEventListener("keydown", this.onKey, capture);
       doc.addEventListener("pointerdown", this.onPointerDown, capture);
-      win.addEventListener("pointerup", this.onPointerUp, capture);
-      win.addEventListener("pointercancel", this.onPointerUp, capture);
+      win2.addEventListener("pointerup", this.onPointerUp, capture);
+      win2.addEventListener("pointercancel", this.onPointerUp, capture);
       doc.addEventListener("click", this.onClick, capture);
-      win.addEventListener(
+      win2.addEventListener(
         "message",
         (event) => {
-          if (this.player.message(event, this.hooks.surface, win.performance.now()))
+          if (this.player.message(event, this.hooks.surface, win2.performance.now()))
             this.yieldToUser(180, 960);
         },
         { signal }
       );
       doc.addEventListener("cgt:navigate-reading", () => this.yieldToUser(260, 1800), { signal });
-      win.addEventListener("blur", this.releasePointer, { signal });
+      win2.addEventListener("blur", this.releasePointer, { signal });
     }
     get active() {
       return this.pointer !== null || this.ctx.win.performance.now() < this.freeUntil;
@@ -8205,13 +8763,13 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     confirmedComposerScroll(surface, target2) {
       const wheel = this.composerWheel;
       if (!wheel) return false;
-      const { doc, win } = this.ctx;
-      if (win.performance.now() > wheel.until || wheel.event.defaultPrevented || surface.host !== wheel.surface.host || surface.page !== wheel.surface.page || surface.route !== wheel.surface.route || surface.page.getAttribute(readingPageAttribute) === "false" || !surface.host.contains(wheel.form)) {
+      const { doc, win: win2 } = this.ctx;
+      if (win2.performance.now() > wheel.until || wheel.event.defaultPrevented || surface.host !== wheel.surface.host || surface.page !== wheel.surface.page || surface.route !== wheel.surface.route || surface.page.getAttribute(readingPageAttribute) === "false" || !surface.host.contains(wheel.form)) {
         this.composerWheel = null;
         return false;
       }
       if (target2 !== surface.host && !(target2 === doc && surface.host === doc.scrollingElement)) {
-        if (target2 instanceof win.Element && wheel.form.contains(target2) && surface.host.scrollTop === wheel.top)
+        if (target2 instanceof win2.Element && wheel.form.contains(target2) && surface.host.scrollTop === wheel.top)
           this.composerWheel = null;
         return false;
       }
@@ -8219,11 +8777,11 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       return Math.sign(surface.host.scrollTop - wheel.top) === Math.sign(wheel.event.deltaY);
     }
     onScroll = (event) => {
-      const { doc, win } = this.ctx;
+      const { doc, win: win2 } = this.ctx;
       const surface = this.hooks.surface();
       if (!surface) return;
       const hostScroll = event.target === surface.host || event.target === doc && surface.host === doc.scrollingElement;
-      const now = win.performance.now();
+      const now = win2.performance.now();
       if (hostScroll && this.player.moved(surface, now, this.active)) {
         this.yieldToUser(180, 960);
         return;
@@ -8374,13 +8932,13 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     noSurfaceSince = null;
     constructor(ctx, chosenHere) {
       this.ctx = ctx;
-      const { doc, win } = ctx;
+      const { doc, win: win2 } = ctx;
       this.route = readingRoute(doc);
       this.awaitingReader = !chosenHere && siteRestoresPosition(doc);
-      this.lifetime = new win.AbortController();
+      this.lifetime = new win2.AbortController();
       const { signal } = this.lifetime;
-      this.size = new win.ResizeObserver(this.schedule);
-      this.tree = new win.MutationObserver(this.onChanges);
+      this.size = new win2.ResizeObserver(this.schedule);
+      this.tree = new win2.MutationObserver(this.onChanges);
       this.tree.observe(doc, {
         childList: true,
         subtree: true,
@@ -8405,12 +8963,12 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       this.follower = new SendFollower(doc);
       this.join = new StreamJoin(doc);
       this.draft = new DraftSize(doc, this.onDraftResized);
-      this.paint = new BeforePaint(win, this.displaced, this.correctNow);
+      this.paint = new BeforePaint(win2, this.displaced, this.correctNow);
       onComposerSubmit(doc, signal, "reading", this.onSubmitted);
       doc.addEventListener("visibilitychange", this.schedule, { signal });
       doc.addEventListener("load", this.onContentLoad, { capture: true, signal });
-      win.addEventListener("resize", this.schedule, { signal });
-      win.addEventListener(
+      win2.addEventListener("resize", this.schedule, { signal });
+      win2.addEventListener(
         "popstate",
         () => {
           if (activeConversation(doc)) this.awaitHistory();
@@ -8418,10 +8976,10 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         },
         { signal }
       );
-      win.addEventListener("hashchange", this.schedule, { signal });
+      win2.addEventListener("hashchange", this.schedule, { signal });
       const capture = { capture: true, signal };
-      win.addEventListener("click", this.onHistoryEntry, capture);
-      win.addEventListener("keydown", this.onHistoryEntry, capture);
+      win2.addEventListener("click", this.onHistoryEntry, capture);
+      win2.addEventListener("keydown", this.onHistoryEntry, capture);
       doc.addEventListener(
         "submit",
         (e) => {
@@ -8431,22 +8989,22 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         capture
       );
       observeTurnRequests(
-        win,
+        win2,
         signal,
         (event) => {
           if (event.phase !== "dispatch" || event.kind !== "send" || event.internalContinuation)
             return;
-          const current = activeConversation(doc);
-          if (current && event.conversationId && current !== event.conversationId) return;
+          const current2 = activeConversation(doc);
+          if (current2 && event.conversationId && current2 !== event.conversationId) return;
           if (event.origin === "message-edit") {
             if (!this.gestures.active) this.awaitHistory();
             return;
           }
           this.syncRoute();
-          if (!current && doc.location.pathname === "/") this.firstMessage = event.messageId;
+          if (!current2 && doc.location.pathname === "/") this.firstMessage = event.messageId;
           this.onSend();
         },
-        (message) => ctx.report("阅读锁", message),
+        (message) => ctx.report(tr("阅读锁"), message),
         { streams: false }
       );
       this.schedule();
@@ -8550,7 +9108,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
           if (now - this.noSurfaceSince >= 2e3) this.anchor = null;
           else this.later(2e3 - (now - this.noSurfaceSince));
         }
-        this.diagnostic(null, "进入有消息的对话后检查阅读滚动区");
+        this.diagnostic(null, tr("进入有消息的对话后检查阅读滚动区"));
         return;
       }
       this.noSurfaceSince = null;
@@ -8558,7 +9116,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (this.follower.yielding(this.surface, this.ctx.win.performance.now())) {
         this.anchor = null;
         this.awaitingReader = false;
-        this.diagnostic(true, "刚在 Dot 发出新消息，等自己那条到位后再锁定");
+        this.diagnostic(true, tr("刚在 Dot 发出新消息，等自己那条到位后再锁定"));
         return;
       }
       if (this.awaitingReader) {
@@ -8571,7 +9129,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
             if (left !== Infinity) this.later(left);
             this.diagnostic(
               null,
-              "已交给官网恢复阅读位置，手动滚动、发送，或回复正在生成且位置已稳定时开始锁定"
+              tr("已交给官网恢复阅读位置，手动滚动、发送，或回复正在生成且位置已稳定时开始锁定")
             );
             return;
           }
@@ -8588,7 +9146,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       this.anchor ??= captureAnchor(this.surface);
       if (!this.anchor.turn && !this.anchor.key && this.surface.host.scrollHeight <= this.surface.host.clientHeight + 1) {
         this.anchor = null;
-        this.diagnostic(null, "阅读区尚未出现可锁定的内容");
+        this.diagnostic(null, tr("阅读区尚未出现可锁定的内容"));
         return;
       }
       const { surface, anchor } = this;
@@ -8597,9 +9155,9 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         this.later(310);
       } else if (state === "recapture") {
         this.anchor = captureAnchor(this.surface);
-        this.diagnostic(false, "原文字未重新挂载，已在当前可见内容重新定位");
+        this.diagnostic(false, tr("原文字未重新挂载，已在当前可见内容重新定位"));
       } else {
-        this.diagnostic(true, "当前滚动区可跟踪，手动滚动后会重新记录阅读位置");
+        this.diagnostic(true, tr("当前滚动区可跟踪，手动滚动后会重新记录阅读位置"));
       }
     };
     stop = () => {
@@ -8647,7 +9205,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     keepInConversationHeader(doc, host, ctx.signal);
     return (locked) => {
       button2.setAttribute("aria-pressed", String(locked));
-      button2.title = locked ? "阅读锁已开启：回复生成时停在你正在读的位置" : "阅读锁已关闭：点击后停在当前位置";
+      button2.title = locked ? tr("阅读锁已开启：回复生成时停在你正在读的位置") : tr("阅读锁已关闭：点击后停在当前位置");
       button2.setAttribute("aria-label", button2.title);
     };
   }
@@ -8664,10 +9222,12 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   }
   var readingLock = {
     id: "reading-lock",
-    name: "阅读锁",
-    description: "生成时停在正在读的文字。可以手动滚动、跳转或点击「到底部」，再锁住新的位置。Dot 和普通对话分别记住开关。",
+    name: tr("阅读锁"),
+    description: tr(
+      "生成时停在正在读的文字。可以手动滚动、跳转或点击「到底部」，再锁住新的位置。Dot 和普通对话分别记住开关。"
+    ),
     start(ctx) {
-      const { doc, win, signal } = ctx;
+      const { doc, win: win2, signal } = ctx;
       let place = placeOf(doc);
       let locked;
       let stop = null;
@@ -8682,7 +9242,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         stop?.();
         stop = value ? startHolding(ctx, chosenHere) : null;
         show(value);
-        if (!value) ctx.diagnose("reading.position", null, "阅读锁已关闭，使用网站的滚动行为");
+        if (!value) ctx.diagnose("reading.position", null, tr("阅读锁已关闭，使用网站的滚动行为"));
       }
       for (const key2 of ["chat", "dots"])
         ctx.onCleanup(
@@ -8690,7 +9250,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
             if (key2 === place && typeof value === "boolean") apply2(value);
           })
         );
-      onRouteChange(win, signal, () => {
+      onRouteChange(win2, signal, () => {
         const next = placeOf(doc);
         if (next === place) return;
         place = next;
@@ -8887,7 +9447,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   }
   function imageProgress({ image }) {
     if (!image) return null;
-    return image.percent === null ? "生图中" : `生图 ${image.percent}%`;
+    return image.percent === null ? tr("生图中") : tr("生图 {0}%", image.percent);
   }
 
   // features/reading/timer-view.ts
@@ -8898,7 +9458,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     if (value < 6e4) return (value / 1e3).toFixed(1) + "s";
     return Math.floor(value / 6e4) + "m " + Math.floor(value % 6e4 / 1e3) + "s";
   }
-  var PHASES = ["准备", "思考", "输出"];
+  var PHASES = [tr("准备"), tr("思考"), tr("输出")];
   function makeTimerView(doc) {
     const host = doc.createElement("div");
     host.dataset.cgtReadingTools = "";
@@ -8907,7 +9467,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const style2 = doc.createElement("style");
     style2.textContent = timer_default;
     const line2 = doc.createElement("output");
-    line2.setAttribute("aria-label", "本轮响应计时");
+    line2.setAttribute("aria-label", tr("本轮响应计时"));
     line2.setAttribute("aria-live", "off");
     root.append(style2, line2);
     function cell(className, name = "") {
@@ -8927,7 +9487,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const waiting = cell("waiting");
     const image = cell("image");
     const phases2 = PHASES.map((name) => cell("phase", name));
-    const total = cell("total", "总计");
+    const total = cell("total", tr("总计"));
     function attach() {
       const column = composer(doc)?.parentElement;
       if (!column) host.remove();
@@ -8942,13 +9502,19 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       const t = reply.timing;
       const origin = t.submittedAt ?? t.sentAt;
       const since = (at) => duration(at === null ? null : at - origin);
-      const stage = t.ended ? { complete: "已完成", stopped: "已停止", rejected: "发送未成功" }[t.ended.reason] : t.waiting?.reason ?? reply.stage;
+      const stage = t.ended ? { complete: tr("已完成"), stopped: tr("已停止"), rejected: tr("发送未成功") }[t.ended.reason] : t.waiting?.reason ?? reply.stage;
       const values = [since(t.submittedAt && t.sentAt), since(t.thinkingAt), since(t.outputAt)];
       waiting(!t.ended && t.waiting ? t.waiting.reason : null);
       image(imageProgress(t));
       values.forEach((value, i) => phases2[i](value));
       total(duration(elapsed(t, now)));
-      const title = stage + "\n从按下发送算起：发出请求 " + values[0] + "，开始思考 " + values[1] + "，开始输出 " + values[2];
+      const title = tr(
+        "{0}\n从按下发送算起：发出请求 {1}，开始思考 {2}，开始输出 {3}",
+        stage,
+        values[0],
+        values[1],
+        values[2]
+      );
       if (line2.title !== title) line2.title = title;
     }
     return { host, update };
@@ -9070,7 +9636,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         originConversation: view.conversation,
         turnKey: null,
         timing: startTiming(event.dispatchedAt, submittedAt),
-        stage: "等待",
+        stage: tr("等待"),
         fingerprint: "",
         streamSource: event.requestId,
         stream: { ended: false, failed: false, stopped: false, terminal: false }
@@ -9109,7 +9675,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         reply.stream.failed = true;
         reply.stream.ended = false;
         reply.stream.terminal = false;
-        pauseTiming(reply.timing, event.at, "连接中断，等待本轮继续");
+        pauseTiming(reply.timing, event.at, tr("连接中断，等待本轮继续"));
       }
       if (event.phase === "stream-end") {
         reply.stream = {
@@ -9148,13 +9714,14 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         reply.fingerprint = fingerprint;
       }
       observeVisiblePhase(reply.timing, view, at);
-      if (view.imagePending && !view.imageReady) reply.stage = "生成图片";
-      else if (view.thinking) reply.stage = reply.timing.outputAt === null ? "思考中" : "继续思考";
-      else if (view.output || view.imageReady) reply.stage = "输出中";
+      if (view.imagePending && !view.imageReady) reply.stage = tr("生成图片");
+      else if (view.thinking)
+        reply.stage = reply.timing.outputAt === null ? tr("思考中") : tr("继续思考");
+      else if (view.output || view.imageReady) reply.stage = tr("输出中");
       if (reply.stream.stopped && !view.busy && (view.complete || view.failed)) {
         endTiming(reply.timing, at, "stopped");
       } else if (view.failed && !view.busy) {
-        pauseTiming(reply.timing, at, "官网报告本轮中断");
+        pauseTiming(reply.timing, at, tr("官网报告本轮中断"));
       } else if (isTurnCompleteEvidence(reply.turnKey, view, reply.stream)) {
         endTiming(reply.timing, at, "complete");
       }
@@ -9216,7 +9783,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       ctx.win.addEventListener(
         "offline",
         () => {
-          if (this.current) pauseTiming(this.current.timing, Date.now(), "网络离线，等待本轮继续");
+          if (this.current)
+            pauseTiming(this.current.timing, Date.now(), tr("网络离线，等待本轮继续"));
           this.display();
         },
         { signal: ctx.signal }
@@ -9237,7 +9805,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         ctx.win.clearInterval(this.ticker);
         ctx.win.clearTimeout(this.pending);
       });
-      ctx.diagnose("reading.response", null, "尚未观察到启用本功能后发起的回复。");
+      ctx.diagnose("reading.response", null, tr("尚未观察到启用本功能后发起的回复。"));
     }
     frame() {
       const r = this.current;
@@ -9276,33 +9844,35 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       this.last = frame;
       this.path = this.ctx.doc.location.pathname;
       if (this.current?.timing.ended?.reason === "complete")
-        this.ctx.diagnose("reading.response", true, "本轮的完成标记与页面最终状态一致。");
+        this.ctx.diagnose("reading.response", true, tr("本轮的完成标记与页面最终状态一致。"));
       this.display();
     }
     display() {
-      const { ctx, current } = this;
+      const { ctx, current: current2 } = this;
       const now = Date.now();
-      if (!ctx.doc.hidden && current && !current.timing.ended && !current.timing.waiting && now - current.timing.lastActivityAt >= 9e4 && (current.stream.ended || !this.last?.busy)) {
-        pauseTiming(current.timing, now, "等待本轮的新进展");
+      if (!ctx.doc.hidden && current2 && !current2.timing.ended && !current2.timing.waiting && now - current2.timing.lastActivityAt >= 9e4 && (current2.stream.ended || !this.last?.busy)) {
+        pauseTiming(current2.timing, now, tr("等待本轮的新进展"));
         ctx.diagnose(
           "reading.response",
           null,
-          "暂时无法核实整轮结束。页面有新进展后会恢复原来的计时。"
+          tr("暂时无法核实整轮结束。页面有新进展后会恢复原来的计时。")
         );
       }
-      const animate = !!current && !ctx.doc.hidden && !current.timing.waiting && !current.timing.ended;
+      const animate = !!current2 && !ctx.doc.hidden && !current2.timing.waiting && !current2.timing.ended;
       if (animate && !this.ticker) this.ticker = ctx.win.setInterval(() => this.display(), 250);
       else if (!animate && this.ticker) {
         ctx.win.clearInterval(this.ticker);
         this.ticker = 0;
       }
-      if (!ctx.doc.hidden) this.view.update(current, now);
+      if (!ctx.doc.hidden) this.view.update(current2, now);
     }
   };
   var timer = {
     id: "response-timer",
-    name: "响应计时与生图进度",
-    description: "记录本轮首次思考、首次输出和整轮耗时。生成图片时显示官网给出的进度。Dot 的每条回复旁边写上从点发送起用了多久。",
+    name: tr("响应计时与生图进度"),
+    description: tr(
+      "记录本轮首次思考、首次输出和整轮耗时。生成图片时显示官网给出的进度。Dot 的每条回复旁边写上从点发送起用了多久。"
+    ),
     start(ctx) {
       addStyle(ctx, compactComposerInset);
       new ResponseTimer(ctx).start();
@@ -9352,8 +9922,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   }
   function replaceDraft(doc, expected, replacement) {
     const field = editor(doc);
-    const win = doc.defaultView;
-    if (!field || !win || plainDraft(doc) !== expected) return false;
+    const win2 = doc.defaultView;
+    if (!field || !win2 || plainDraft(doc) !== expected) return false;
     field.focus({ preventScroll: true });
     if (editor(doc) !== field || plainDraft(doc) !== expected) return false;
     const selection = doc.getSelection();
@@ -9363,10 +9933,10 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     selection.removeAllRanges();
     selection.addRange(range);
     if (replacement.length > 0) {
-      const clipboard = new win.DataTransfer();
+      const clipboard = new win2.DataTransfer();
       clipboard.setData("text/plain", replacement);
       const unhandled = field.dispatchEvent(
-        new win.ClipboardEvent("paste", {
+        new win2.ClipboardEvent("paste", {
           bubbles: true,
           cancelable: true,
           clipboardData: clipboard
@@ -9432,15 +10002,15 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const owner = captureActiveIdentity(doc);
     if (!recording) return owner ?? void 0;
     return () => {
-      const current = dictationControls(form);
-      return composer(doc) === form && (!current || current === recording) && (!owner || owner());
+      const current2 = dictationControls(form);
+      return composer(doc) === form && (!current2 || current2 === recording) && (!owner || owner());
     };
   }
   function approvalButton(doc, button2, action2, recording) {
     const form = composer(doc), field = editor(doc), route = doc.location.pathname;
     const draft = field?.textContent ?? "";
     const owner = captureActiveIdentity(doc);
-    const current = () => {
+    const current2 = () => {
       if (doc.location.pathname !== route || owner && !owner() || composer(doc) !== form || !inTextChat(doc))
         return null;
       if (recording) return usable(button2) && isDictationSend(doc, button2, recording) ? button2 : null;
@@ -9448,7 +10018,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       return approvalActionButton(doc, action2);
     };
     const waiting = (replay2) => replay2?.form === form && replay2.kind === action2 && replay2.recording === recording && (!!recording || replay2.draft === draft) && Date.now() - replay2.at < 15e3;
-    return { current, waiting };
+    return { current: current2, waiting };
   }
   function blockConfirmKeys(dialog) {
     dialog.addEventListener(
@@ -9482,13 +10052,13 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       const prose = doc.createElement("p");
       const controls2 = doc.createElement("footer");
       const stop = action2 === "stop";
-      const verb = stop ? "停止" : action2 === "steer" ? "插话" : "发送";
-      title.textContent = stop ? `确定停止这次 Pro 回复吗？` : modelLabel ? `确定用 ${modelLabel} ${verb}吗？` : `确认这次模型选择后再${verb}吗？`;
+      const verb = stop ? tr("停止") : action2 === "steer" ? tr("插话") : tr("发送");
+      title.textContent = stop ? tr("确定停止这次 Pro 回复吗？") : modelLabel ? tr("确定用 {0} {1}吗？", modelLabel, verb) : tr("确认这次模型选择后再{0}吗？", verb);
       dlg.setAttribute("aria-label", title.textContent);
-      prose.textContent = stop ? "停止后将中断当前回复。" : modelLabel ? "这一档会消耗 Pro 用量，每次都需要单独确认。" : "当前模型档位无法核实，请检查后再确认。";
+      prose.textContent = stop ? tr("停止后将中断当前回复。") : modelLabel ? tr("这一档会消耗 Pro 用量，每次都需要单独确认。") : tr("当前模型档位无法核实，请检查后再确认。");
       const help = doc.createElement("p");
       help.className = "note";
-      help.textContent = stop ? "Esc 可取消。" : "继续使用当前模型需要点击两次。Esc 可取消。";
+      help.textContent = stop ? tr("Esc 可取消。") : tr("继续使用当前模型需要点击两次。Esc 可取消。");
       blockConfirmKeys(dlg);
       let resolved = false;
       function finish(choice2) {
@@ -9501,18 +10071,18 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       function cancel() {
         finish("cancel");
       }
-      const cancelButton2 = choiceButton(doc, "取消", cancel);
+      const cancelButton2 = choiceButton(doc, tr("取消"), cancel);
       controls2.append(cancelButton2);
-      const first = choiceButton(doc, stop ? "确认停止" : "继续" + verb, () => {
+      const first = choiceButton(doc, stop ? tr("确认停止") : tr("继续{0}", verb), () => {
         if (stop) {
           finish("approve");
           return;
         }
-        const final = choiceButton(doc, `确认${verb}`, () => finish("approve"));
+        const final = choiceButton(doc, tr("确认{0}", verb), () => finish("approve"));
         final.dataset.final = "";
         first.remove();
         controls2.insertBefore(final, cancelButton2);
-        prose.textContent = `确认后将使用当前档位${verb}一次。`;
+        prose.textContent = tr("确认后将使用当前档位{0}一次。", verb);
         cancelButton2.focus();
       });
       first.dataset.confirm = "";
@@ -9666,14 +10236,14 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (kind !== "stop") this.recentDraft = null;
     }
     rememberDraft() {
-      const { doc, win } = this.ctx;
+      const { doc, win: win2 } = this.ctx;
       const field = editor(doc);
       if (!field) return;
       const content = plainDraft(doc);
-      this.recentDraft = content ? { path: win.location.pathname, field, text: content, at: Date.now() } : null;
+      this.recentDraft = content ? { path: win2.location.pathname, field, text: content, at: Date.now() } : null;
     }
     enforceNetwork(event) {
-      const { doc, win, settings } = this.ctx;
+      const { doc, win: win2, settings } = this.ctx;
       if (event.kind !== "send" && event.kind !== "steer" && event.kind !== "stop") return null;
       if (event.internalContinuation || !settings.get("sending.confirmPro", true) || event.mode === "live" || !inTextChat(doc))
         return null;
@@ -9682,17 +10252,17 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (!usesPro && !this.mustAsk(event.kind)) return null;
       if (this.permit.allows(
         event.kind,
-        win.location.pathname,
+        win2.location.pathname,
         this.modelForAction(event.kind).signature,
         Date.now()
       ))
         return null;
-      const message = "这次 Pro 操作尚未确认，请使用输入框的原生按钮重新确认。";
+      const message = tr("这次 Pro 操作尚未确认，请使用输入框的原生按钮重新确认。");
       this.ctx.notify(message);
       const draft = this.recentDraft;
       if (event.kind !== "stop" && draft && Date.now() - draft.at < 5e3) {
-        win.setTimeout(() => {
-          if (!this.ctx.signal.aborted && draft.path === win.location.pathname && editor(doc) === draft.field && plainDraft(doc) === "")
+        win2.setTimeout(() => {
+          if (!this.ctx.signal.aborted && draft.path === win2.location.pathname && editor(doc) === draft.field && plainDraft(doc) === "")
             replaceDraft(doc, "", draft.text);
         }, 0);
       }
@@ -9714,20 +10284,20 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       const { doc } = this.ctx;
       const target2 = approvalButton(doc, button2, action2, recording);
       if (target2.waiting(this.replay)) {
-        this.ctx.notify("正在等待上一次操作的官网回执。");
+        this.ctx.notify(tr("正在等待上一次操作的官网回执。"));
         return;
       }
       this.pendingRecording = recording;
-      const current = () => !recording || recording === this.pendingRecording ? target2.current() : null;
-      void this.approve(action2, () => !!current()).then((ok) => {
-        const confirmed = ok && current();
+      const current2 = () => !recording || recording === this.pendingRecording ? target2.current() : null;
+      void this.approve(action2, () => !!current2()).then((ok) => {
+        const confirmed = ok && current2();
         this.pendingRecording = null;
         if (confirmed) this.replayButton(confirmed, action2, recording);
-      }).catch((error) => this.ctx.report("Pro 确认", String(error)));
+      }).catch((error) => this.ctx.report(tr("Pro 确认"), String(error)));
     }
     click = (event) => {
-      const { doc, win } = this.ctx;
-      if (event.button !== 0 || !(event.target instanceof win.Element)) return;
+      const { doc, win: win2 } = this.ctx;
+      if (event.button !== 0 || !(event.target instanceof win2.Element)) return;
       const button2 = event.target.closest("button");
       if (!button2) return;
       const recording = button2.closest(DICTATION_CONTROLS);
@@ -9750,8 +10320,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (button2) this.protect(event, button2, actionOfButton(this.ctx.doc, button2) ?? "send");
     };
     keydown = (event) => {
-      const { doc, win } = this.ctx;
-      if (event.isComposing || event.defaultPrevented || !(event.target instanceof win.Node) || !editor(doc)?.contains(event.target))
+      const { doc, win: win2 } = this.ctx;
+      if (event.isComposing || event.defaultPrevented || !(event.target instanceof win2.Node) || !editor(doc)?.contains(event.target))
         return;
       let chord2 = composerKeyAction(doc, event);
       if (chord2 === "unknown" && event.key === "Enter" && this.mustAsk("send")) {
@@ -9782,17 +10352,17 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     return state.turnKey === turn && (!user || !state.userId || state.userId === user);
   }
   function onQueueInput(ctx, handle) {
-    const { doc, win, signal, settings } = ctx;
+    const { doc, win: win2, signal, settings } = ctx;
     onComposerKey(doc, "queue", signal, (event) => {
       if (event.isComposing || event.keyCode === 229 || plainEnter(event)) return;
-      if (!(event.target instanceof win.Node) || !editor(doc)?.contains(event.target)) return;
+      if (!(event.target instanceof win2.Node) || !editor(doc)?.contains(event.target)) return;
       if (matchesShortcut(event, settings.get(IMMEDIATE, "Shift+Meta+Enter"))) handle(event, "steer");
       else if (matchesShortcut(event, settings.get(ADD, "Meta+Enter"))) handle(event, "submit");
     });
-    win.addEventListener(
+    win2.addEventListener(
       "click",
       (event) => {
-        if (!event.isTrusted || event.button !== 0 || !(event.target instanceof win.Element)) return;
+        if (!event.isTrusted || event.button !== 0 || !(event.target instanceof win2.Element)) return;
         const button2 = event.target.closest("button");
         if (button2 && isComposerSendButton(doc, button2)) handle(event, "submit");
       },
@@ -9804,30 +10374,30 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   function delivery(ctx, { queue, run }, state, confirming) {
     const wait = (status) => ({ status, action: "wait" });
     if (queue.attempt) return wait(queue.pendingStatus());
-    if (queue.editing) return wait("编辑中，已暂缓发送");
-    if (!ctx.settings.get("sending.queueEnabled", true)) return wait("排队功能已关闭");
-    if (state.failed || run.stopped) queue.pause("回复已停止，请核对后发送");
-    if (state.busy) return wait(queue.paused || "回复后发送");
+    if (queue.editing) return wait(tr("编辑中，已暂缓发送"));
+    if (!ctx.settings.get("sending.queueEnabled", true)) return wait(tr("排队功能已关闭"));
+    if (state.failed || run.stopped) queue.pause(tr("回复已停止，请核对后发送"));
+    if (state.busy) return wait(queue.paused || tr("回复后发送"));
     const { doc } = ctx;
-    if (plainDraft(doc) !== "") return wait(queue.paused || "等待输入框清空");
+    if (plainDraft(doc) !== "") return wait(queue.paused || tr("等待输入框清空"));
     if (editingOutsideComposer(doc) || confirming || doc.querySelector('dialog[open],[aria-modal="true"]'))
-      return wait(queue.paused || "等待操作完成");
+      return wait(queue.paused || tr("等待操作完成"));
     if (queue.anchor && state.turnKey && queue.anchor !== state.turnKey)
-      return wait("等待回到原来的对话分支");
+      return wait(tr("等待回到原来的对话分支"));
     if (queue.paused)
       return run.canRelease(queue.anchor, state) ? wait(queue.paused) : { status: queue.paused, action: "review" };
     if (!run.canRelease(queue.anchor, state)) {
-      if (run.failed) return { status: "连接中断，等待续传", action: "review" };
+      if (run.failed) return { status: tr("连接中断，等待续传"), action: "review" };
       if (state.complete && (!run.requestId || run.ended))
-        return { status: "请核对上条回复", action: "review" };
-      return wait("回复后发送");
+        return { status: tr("请核对上条回复"), action: "review" };
+      return wait(tr("回复后发送"));
     }
     ctx.diagnose(
-      "回复完成",
+      tr("回复完成"),
       true,
-      run.requestId ? "本轮原生状态与传输终点一致。" : "官网已提交同一末轮的最终答复，输入框已空闲。"
+      run.requestId ? tr("本轮原生状态与传输终点一致。") : tr("官网已提交同一末轮的最终答复，输入框已空闲。")
     );
-    return { status: "准备发送", action: "ready" };
+    return { status: tr("准备发送"), action: "ready" };
   }
 
   // features/sending/queue-list.ts
@@ -9841,7 +10411,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   };
   function editRow(row, queue, draft, button2, actions2) {
     const input2 = row.ownerDocument.createElement("textarea");
-    input2.setAttribute("aria-label", "编辑待发消息");
+    input2.setAttribute("aria-label", tr("编辑待发消息"));
     input2.value = draft.text;
     input2.rows = Math.min(7, Math.max(2, draft.text.split("\n").length));
     const finish = (save2) => {
@@ -9850,7 +10420,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (!queue.editing) actions2.edited();
       actions2.changed();
     };
-    const save = button2("保存", () => finish(true));
+    const save = button2(tr("保存"), () => finish(true));
     save.disabled = !input2.value.trim();
     input2.addEventListener("input", () => {
       draft.text = input2.value;
@@ -9868,7 +10438,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     row.append(
       input2,
       save,
-      button2("取消", () => finish(false))
+      button2(tr("取消"), () => finish(false))
     );
   }
   function queueRow(doc, queue, item, button2, actions2) {
@@ -9887,7 +10457,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       for (const step of [-1, 1]) {
         const up = step < 0;
         const move = button2(
-          up ? "上移" : "下移",
+          up ? tr("上移") : tr("下移"),
           () => {
             if (!queue.move(item.id, step)) return;
             const sibling = up ? row.previousElementSibling : row.nextElementSibling;
@@ -9900,13 +10470,13 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         row.append(move);
       }
     }
-    if (!queue.attempt) row.append(button2("编辑", () => actions2.edit(item), "edit"));
-    row.append(button2("移除", () => actions2.remove(item), "remove"));
+    if (!queue.attempt) row.append(button2(tr("编辑"), () => actions2.edit(item), "edit"));
+    row.append(button2(tr("移除"), () => actions2.remove(item), "remove"));
     return row;
   }
 
   // features/sending/queue.css
-  var queue_default = "/* 高度为 0，完全不参与官网布局。细条画在输入框下方官网自带的留白里。 */\n:host {\n  position: relative;\n  display: block;\n  flex: none;\n  height: 0;\n  color-scheme: inherit;\n  color: var(--text-secondary, color-mix(in srgb, CanvasText 65%, transparent));\n  font:\n    12px/1 system-ui,\n    sans-serif;\n  --line: color-mix(in srgb, currentColor 18%, transparent);\n}\n[hidden] {\n  display: none !important;\n}\nheader {\n  position: absolute;\n  inset: 0 auto auto 12px;\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  /* 右端留给响应计时的一行读数。 */\n  max-width: max(11rem, calc(100% - 19rem));\n  /* 和响应计时同高，两边的字才在一条线上。开着计时的时候，这条留白只有 16px。 */\n  height: 14px;\n  font-size: 11px;\n}\nheader button {\n  height: 14px;\n}\nbutton {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  height: 20px;\n  min-width: 20px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  white-space: nowrap;\n  cursor: pointer;\n}\nbutton:hover:enabled {\n  background: color-mix(in srgb, currentColor 12%, transparent);\n  color: var(--text-primary, CanvasText);\n}\nbutton:disabled {\n  cursor: default;\n}\nbutton:focus-visible,\ntextarea:focus-visible {\n  outline: 2px solid var(--text-primary, CanvasText);\n  outline-offset: -2px;\n}\nsvg {\n  flex: none;\n  width: 13px;\n  height: 13px;\n  fill: none;\n  stroke: currentColor;\n  stroke-width: 2;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.toggle {\n  flex: 0 1 auto;\n  min-width: 0;\n  padding-inline: 3px 6px;\n}\nstrong {\n  color: var(--text-primary, CanvasText);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n.toggle span {\n  overflow: hidden;\n  line-height: 1.5;\n  text-overflow: ellipsis;\n}\n.toggle span:first-of-type {\n  flex: 0 1 auto;\n  min-width: 2em;\n}\n.toggle span:empty {\n  display: none;\n}\n[role='status'] {\n  flex: 0 2 auto;\n}\n[role='status']:not(:empty)::before {\n  content: '· ';\n}\n.attention {\n  color: light-dark(#975309, #f7bc76);\n}\n\n/* 只有用户点开才出现的列表。 */\nsection {\n  position: absolute;\n  inset: auto 0 calc(var(--composer-height, 52px) + 8px);\n  /* 高于官网同一区域里的“回到底部”按钮。 */\n  z-index: 50;\n  box-sizing: border-box;\n  padding: 4px;\n  border: 1px solid var(--line);\n  border-radius: 18px;\n  background: var(--bg-elevated-primary, var(--bg-primary, Canvas));\n  box-shadow: 0 8px 28px rgb(0 0 0 / 14%);\n  color: var(--text-primary, CanvasText);\n  font-size: 13px;\n}\n/* 每行高 30px。放不下时停在半行处，最后一行只露一半，一看就知道下面还有。 */\nol {\n  max-height: calc(round(down, min(50dvh, 24rem), 30px) - 15px);\n  margin: 0;\n  padding: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  counter-reset: row;\n}\nli {\n  display: flex;\n  align-items: flex-start;\n  gap: 2px;\n  padding: 2px 6px 2px 2px;\n  border-radius: 12px;\n  counter-increment: row;\n}\nli:hover {\n  background: color-mix(in srgb, currentColor 5%, transparent);\n}\nli::before {\n  content: counter(row);\n  flex: none;\n  width: 26px;\n  color: var(--text-secondary, GrayText);\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n  line-height: 26px;\n  text-align: center;\n}\nli > span {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  line-height: 26px;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\nsection button {\n  height: 26px;\n  min-width: 26px;\n  border-radius: 8px;\n  color: var(--text-secondary, GrayText);\n}\nsection button:disabled {\n  opacity: 0.35;\n}\nsection svg {\n  width: 15px;\n  height: 15px;\n}\nli button[aria-label='移除']:hover {\n  color: light-dark(#ab3025, #ff998e);\n}\nli.editing {\n  flex-wrap: wrap;\n  justify-content: flex-end;\n}\ntextarea {\n  flex: 1 1 80%;\n  box-sizing: border-box;\n  min-width: 0;\n  min-height: 4.5em;\n  max-height: 24dvh;\n  padding: 6px 10px;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  line-height: 1.5;\n  resize: vertical;\n  field-sizing: content;\n}\nfooter {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  padding: 2px 6px;\n  color: var(--text-secondary, GrayText);\n  font-size: 12px;\n}\n";
+  var queue_default = "/* 高度为 0，完全不参与官网布局。细条画在输入框下方官网自带的留白里。 */\n:host {\n  position: relative;\n  display: block;\n  flex: none;\n  height: 0;\n  color-scheme: inherit;\n  color: var(--text-secondary, color-mix(in srgb, CanvasText 65%, transparent));\n  font:\n    12px/1 system-ui,\n    sans-serif;\n  --line: color-mix(in srgb, currentColor 18%, transparent);\n}\n[hidden] {\n  display: none !important;\n}\nheader {\n  position: absolute;\n  inset: 0 auto auto 12px;\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  /* 右端留给响应计时的一行读数。 */\n  max-width: max(11rem, calc(100% - 21rem));\n  /* 和响应计时同高，两边的字才在一条线上。开着计时的时候，这条留白只有 16px。 */\n  height: 14px;\n  font-size: 11px;\n}\nheader button {\n  height: 14px;\n}\nbutton {\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  height: 20px;\n  min-width: 20px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  white-space: nowrap;\n  cursor: pointer;\n}\nbutton:hover:enabled {\n  background: color-mix(in srgb, currentColor 12%, transparent);\n  color: var(--text-primary, CanvasText);\n}\nbutton:disabled {\n  cursor: default;\n}\nbutton:focus-visible,\ntextarea:focus-visible {\n  outline: 2px solid var(--text-primary, CanvasText);\n  outline-offset: -2px;\n}\nsvg {\n  flex: none;\n  width: 13px;\n  height: 13px;\n  fill: none;\n  stroke: currentColor;\n  stroke-width: 2;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.toggle {\n  flex: 0 1 auto;\n  min-width: 0;\n  padding-inline: 3px 6px;\n}\nstrong {\n  color: var(--text-primary, CanvasText);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n.toggle span {\n  overflow: hidden;\n  line-height: 1.5;\n  text-overflow: ellipsis;\n}\n.toggle span:first-of-type {\n  flex: 0 1 auto;\n  min-width: 2em;\n}\n.toggle span:empty {\n  display: none;\n}\n[role='status'] {\n  flex: 0 2 auto;\n}\n[role='status']:not(:empty)::before {\n  content: '· ';\n}\n.attention {\n  color: light-dark(#975309, #f7bc76);\n}\n\n/* 只有用户点开才出现的列表。 */\nsection {\n  position: absolute;\n  inset: auto 0 calc(var(--composer-height, 52px) + 8px);\n  /* 高于官网同一区域里的“回到底部”按钮。 */\n  z-index: 50;\n  box-sizing: border-box;\n  padding: 4px;\n  border: 1px solid var(--line);\n  border-radius: 18px;\n  background: var(--bg-elevated-primary, var(--bg-primary, Canvas));\n  box-shadow: 0 8px 28px rgb(0 0 0 / 14%);\n  color: var(--text-primary, CanvasText);\n  font-size: 13px;\n}\n/* 每行高 30px。放不下时停在半行处，最后一行只露一半，一看就知道下面还有。 */\nol {\n  max-height: calc(round(down, min(50dvh, 24rem), 30px) - 15px);\n  margin: 0;\n  padding: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  counter-reset: row;\n}\nli {\n  display: flex;\n  align-items: flex-start;\n  gap: 2px;\n  padding: 2px 6px 2px 2px;\n  border-radius: 12px;\n  counter-increment: row;\n}\nli:hover {\n  background: color-mix(in srgb, currentColor 5%, transparent);\n}\nli::before {\n  content: counter(row);\n  flex: none;\n  width: 26px;\n  color: var(--text-secondary, GrayText);\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n  line-height: 26px;\n  text-align: center;\n}\nli > span {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  line-height: 26px;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\nsection button {\n  height: 26px;\n  min-width: 26px;\n  border-radius: 8px;\n  color: var(--text-secondary, GrayText);\n}\nsection button:disabled {\n  opacity: 0.35;\n}\nsection svg {\n  width: 15px;\n  height: 15px;\n}\nli button[aria-label='移除']:hover {\n  color: light-dark(#ab3025, #ff998e);\n}\nli.editing {\n  flex-wrap: wrap;\n  justify-content: flex-end;\n}\ntextarea {\n  flex: 1 1 80%;\n  box-sizing: border-box;\n  min-width: 0;\n  min-height: 4.5em;\n  max-height: 24dvh;\n  padding: 6px 10px;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  line-height: 1.5;\n  resize: vertical;\n  field-sizing: content;\n}\nfooter {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  padding: 2px 6px;\n  color: var(--text-secondary, GrayText);\n  font-size: 12px;\n}\n";
 
   // features/sending/queue-panel.ts
   var QueuePanel = class {
@@ -9929,7 +10499,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       this.win = ctx.win;
       this.controls = controls2;
       this.host = this.doc.createElement("aside");
-      this.host.setAttribute("aria-label", "消息队列");
+      this.host.setAttribute("aria-label", tr("消息队列"));
       this.host.dataset.cgtQueue = "";
       this.host.dataset.toolboxUi = "";
       const style2 = this.doc.createElement("style");
@@ -9993,7 +10563,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (!record) return;
       if (!queue.items.length) {
         queue.anchor = record.anchor;
-        queue.paused = record.paused || "已恢复，已暂停";
+        queue.paused = record.paused || tr("已恢复，已暂停");
       }
       queue.items.splice(Math.max(queue.attempt ? 1 : 0, record.index), 0, record.item);
     }
@@ -10035,45 +10605,48 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (items.length) parts.push(this.toggle(queue, next, open));
       if (attempt?.problem) {
         parts.push(
-          this.button("已经发出", () => queue.resolveUncertain(true)),
-          this.button("仍待发送", () => queue.resolveUncertain(false))
+          this.button(tr("已经发出"), () => queue.resolveUncertain(true)),
+          this.button(tr("仍待发送"), () => queue.resolveUncertain(false))
         );
         return parts;
       }
       if (items.length && next.action === "review")
-        parts.push(this.button("发送队首", this.controls.send));
+        parts.push(this.button(tr("发送队首"), this.controls.send));
       else if (items.length && !queue.editing) {
         const paused = !!queue.paused;
         parts.push(
           this.button(
-            paused ? "继续" : "暂停",
+            paused ? tr("继续") : tr("暂停"),
             () => {
-              queue.paused = paused ? "" : "已暂停";
+              queue.paused = paused ? "" : tr("已暂停");
             },
             paused ? "resume" : "pause"
           )
         );
       }
       if (this.removed.length && !queue.editing && (!items.length || !open))
-        parts.push(this.button("撤销移除", () => this.undo(queue)));
+        parts.push(this.button(tr("撤销移除"), () => this.undo(queue)));
       if (offer)
-        parts.push(this.button(items.length ? "加到队尾" : "加入队列", this.controls.enqueue));
+        parts.push(
+          this.button(items.length ? tr("加到队尾") : tr("加入队列"), this.controls.enqueue)
+        );
       return parts;
     }
     toggle(queue, next, open) {
-      const button2 = this.button(open ? "收起队列" : "展开队列", () => {
+      const button2 = this.button(open ? tr("收起队列") : tr("展开队列"), () => {
         this.expanded = !open;
       });
       button2.textContent = "";
       button2.className = "toggle";
-      button2.setAttribute("aria-label", open ? "收起队列" : "展开队列");
+      button2.setAttribute("aria-label", open ? tr("收起队列") : tr("展开队列"));
       button2.setAttribute("aria-expanded", String(open));
       button2.disabled = !!queue.editing;
       const count = this.doc.createElement("strong");
-      count.textContent = "待发 " + queue.items.length;
+      count.textContent = tr("待发 {0}", queue.items.length);
       const preview = this.doc.createElement("span");
       const many = queue.items.length > 1;
-      preview.textContent = open ? "" : (many ? "下一条：" : "") + queue.items[0].text;
+      const first = open ? "" : queue.items[0].text;
+      preview.textContent = many && !open ? tr("下一条：{0}", first) : first;
       const status = this.doc.createElement("span");
       status.setAttribute("role", "status");
       status.textContent = next.status;
@@ -10096,7 +10669,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         remove: (item) => this.remove(queue, item),
         edit: (item) => {
           queue.startEdit(item.id);
-          this.show(queue, { status: "编辑中，已暂缓发送", action: "wait" });
+          this.show(queue, { status: tr("编辑中，已暂缓发送"), action: "wait" });
         },
         edited: () => editor(this.doc)?.focus({ preventScroll: true })
       };
@@ -10105,8 +10678,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (this.removed.length && !queue.editing) {
         const footer = this.doc.createElement("footer");
         footer.append(
-          "已移除 " + this.removed.length + " 条",
-          this.button("撤销", () => this.undo(queue))
+          tr("已移除 {0} 条", this.removed.length),
+          this.button(tr("撤销"), () => this.undo(queue))
         );
         this.card.append(footer);
       }
@@ -10134,6 +10707,44 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     }
   };
 
+  // features/sending/await-button.ts
+  function awaitButton(ctx, kind, valid) {
+    return new Promise((resolve) => {
+      const scope = composer(ctx.doc);
+      if (!scope || ctx.signal.aborted) {
+        resolve(null);
+        return;
+      }
+      const watch = new ctx.win.MutationObserver(() => check(false));
+      const timer2 = ctx.win.setTimeout(() => check(true), 2500);
+      function stop(value) {
+        ctx.win.clearTimeout(timer2);
+        watch.disconnect();
+        ctx.signal.removeEventListener("abort", abort);
+        resolve(value);
+      }
+      function abort() {
+        stop(null);
+      }
+      function check(end) {
+        if (!valid()) {
+          stop(null);
+          return;
+        }
+        const button2 = actionButton(ctx.doc, kind);
+        if (button2 || end) stop(button2);
+      }
+      watch.observe(scope, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["disabled", "aria-disabled", "aria-label", "type"]
+      });
+      ctx.signal.addEventListener("abort", abort, { once: true });
+      check(false);
+    });
+  }
+
   // features/sending/queue-state.ts
   function composerSubmission(event) {
     return !event.internalContinuation && (!event.origin || event.origin === "composer") && (event.kind === "steer" || event.kind === "send" && (!event.operation || event.operation === "next"));
@@ -10157,8 +10768,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     }
     pendingStatus() {
       if (this.paused || !this.attempt) return this.paused;
-      if (!this.attempt.clicked) return "准备发送";
-      return this.attempt.requestId ? "等待发送回执" : "队首已填入，可用官网发送按钮或快捷键提交";
+      if (!this.attempt.clicked) return tr("准备发送");
+      return this.attempt.requestId ? tr("等待发送回执") : tr("队首已填入，可用官网发送按钮或快捷键提交");
     }
     add(text, anchor) {
       if (!this.items.length) {
@@ -10243,10 +10854,10 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (event.phase === "response") {
         const status = event.httpStatus ?? 0;
         if (status >= 200 && status < 300) attempt.accepted = true;
-        else attempt.problem = "官网未接受这条消息，请核对。";
+        else attempt.problem = tr("官网未接受这条消息，请核对。");
       }
       if (event.phase === "network-error" || event.phase === "stream-error") {
-        attempt.problem = "连接中断，请核对是否已发出。";
+        attempt.problem = tr("连接中断，请核对是否已发出。");
       }
     }
     /** 内容相同的连续消息也可入队。只有新出现的轮次或这次 Steer 的明确回执才能消费队首。 */
@@ -10274,47 +10885,11 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         this.anchor = null;
       }
       this.attempt = null;
-      this.paused = this.items.length ? "已核对，请手动继续。" : "";
+      this.paused = this.items.length ? tr("已核对，请手动继续。") : "";
     }
   };
 
   // features/sending/runner.ts
-  function awaitButton(ctx, kind, valid) {
-    return new Promise((resolve) => {
-      const scope = composer(ctx.doc);
-      if (!scope || ctx.signal.aborted) {
-        resolve(null);
-        return;
-      }
-      const watch = new ctx.win.MutationObserver(() => check(false));
-      const timer2 = ctx.win.setTimeout(() => check(true), 2500);
-      function stop(value) {
-        ctx.win.clearTimeout(timer2);
-        watch.disconnect();
-        ctx.signal.removeEventListener("abort", abort);
-        resolve(value);
-      }
-      function abort() {
-        stop(null);
-      }
-      function check(end) {
-        if (!valid()) {
-          stop(null);
-          return;
-        }
-        const button2 = actionButton(ctx.doc, kind);
-        if (button2 || end) stop(button2);
-      }
-      watch.observe(scope, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["disabled", "aria-disabled", "aria-label", "type"]
-      });
-      ctx.signal.addEventListener("abort", abort, { once: true });
-      check(false);
-    });
-  }
   var QueueRunner = class {
     ctx;
     current;
@@ -10322,9 +10897,9 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     guard;
     staged = null;
     manual = null;
-    constructor(ctx, current, update, guard) {
+    constructor(ctx, current2, update, guard) {
       this.ctx = ctx;
-      this.current = current;
+      this.current = current2;
       this.update = update;
       this.guard = guard;
       guard.interruptPreparation = (event, action2) => action2 !== "stop" && this.interruptSubmit(event, action2);
@@ -10357,7 +10932,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         this.manual = null;
         return null;
       }
-      return "这条队首的请求已经发出，请等待官网回执。";
+      return tr("这条队首的请求已经发出，请等待官网回执。");
     }
     /** 普通发送键遇到自己回填的原文，应操作眼前的原生控件，不能再把相同文字加回队列。 */
     pendingKey(event, session, force) {
@@ -10381,7 +10956,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       const attempt = session.queue.attempt;
       if (!attempt?.clicked || attempt.requestId) return;
       attempt.detached = true;
-      attempt.problem = "草稿已变化，请核对先前的队首。";
+      attempt.problem = tr("草稿已变化，请核对先前的队首。");
     };
     handOff(event, session, attempt, action2) {
       const { doc } = this.ctx;
@@ -10420,10 +10995,10 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (!staged && !attempt.clicked) return false;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (staged) this.cancel(session, "检测到手动提交，已撤回准备中的队首。");
+      if (staged) this.cancel(session, tr("检测到手动提交，已撤回准备中的队首。"));
       else
         ctx.notify(
-          attempt.requestId ? "队首请求已发出，正在等待官网回执。" : "请核对当前轮次和官网发送按钮。"
+          attempt.requestId ? tr("队首请求已发出，正在等待官网回执。") : tr("请核对当前轮次和官网发送按钮。")
         );
       return true;
     }
@@ -10433,7 +11008,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       const staged = this.staged;
       if (!event.isTrusted || !staged || staged.session.queue.attempt?.clicked || !(event.target instanceof this.ctx.win.Node) || !staged.editor.contains(event.target))
         return;
-      this.cancel(staged.session, "检测到新的输入，队列已暂停。");
+      this.cancel(staged.session, tr("检测到新的输入，队列已暂停。"));
     };
     cancel(session, reason) {
       const staged = this.staged;
@@ -10463,12 +11038,12 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       };
       try {
         if (!await this.guard.approve(kind, () => stageValid() && plainDraft(doc) === "")) {
-          this.cancel(session, "本次发送已取消，队首已保留。");
+          this.cancel(session, tr("本次发送已取消，队首已保留。"));
           return;
         }
         const model = modelSignature(readSelectedModel(doc));
         if (!stageValid() || !replaceDraft(doc, "", head.text)) {
-          this.cancel(session, "输入框、档位或轮次已变化，请核对草稿和队首。");
+          this.cancel(session, tr("输入框、档位或轮次已变化，请核对草稿和队首。"));
           return;
         }
         this.staged = { session, text: head.text, editor: field };
@@ -10480,25 +11055,29 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         }
         this.staged = null;
         attempt.clicked = true;
-        ctx.diagnose("官网发送控件", true, "已识别活动输入框的原生控件。");
+        ctx.diagnose(tr("官网发送控件"), true, tr("已识别活动输入框的原生控件。"));
         if (!clickSubmit(doc, byQueue, () => this.guard.replayButton(button2, kind))) {
           attempt.clicked = false;
           this.staged = { session, editor: field, text: head.text };
-          this.cancel(session, "提交前官网按钮已失效，队首已保留。");
+          this.cancel(session, tr("提交前官网按钮已失效，队首已保留。"));
         }
       } catch (error) {
-        ctx.report("队列发送", String(error));
-        if (attempt.clicked) attempt.problem = "提交结果不明，请核对官网。";
-        else this.cancel(session, "未能完成准备，请核对草稿。");
+        ctx.report(tr("队列发送"), String(error));
+        if (attempt.clicked) attempt.problem = tr("提交结果不明，请核对官网。");
+        else this.cancel(session, tr("未能完成准备，请核对草稿。"));
       } finally {
         this.update();
       }
     }
     missingButton(session, kind) {
       const steer = kind === "steer";
-      const reason = steer ? "当前模型没有明确的原生插话入口。" : "未能确认发送按钮或草稿已变化，队首已保留。";
+      const reason = steer ? tr("当前模型没有明确的原生插话入口。") : tr("未能确认发送按钮或草稿已变化，队首已保留。");
       const file = steer ? "site/sending/native-mode.ts" : "site/sending.ts";
-      this.ctx.diagnose("官网发送控件", steer ? null : false, reason + "维护位置为 " + file + "。");
+      this.ctx.diagnose(
+        tr("官网发送控件"),
+        steer ? null : false,
+        tr("{0}维护位置为 {1}。", reason, file)
+      );
       this.cancel(session, reason);
     }
     allowedContext(kind, busy) {
@@ -10618,7 +11197,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
 
   // features/sending/sessions.ts
   var books = /* @__PURE__ */ new WeakMap();
-  var SWITCHED = "已切换会话。回来后请核对并点继续。";
+  var SWITCHED = tr("已切换会话。回来后请核对并点继续。");
   function sessionsFor(doc) {
     let sessions = books.get(doc);
     if (!sessions) {
@@ -10664,7 +11243,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       for (const session of this.entries.values()) {
         session.run.stopped = true;
         if (!session.queue.items.length) continue;
-        session.queue.paused = "功能已停用过，请核对队列后继续。";
+        session.queue.paused = tr("功能已停用过，请核对队列后继续。");
       }
     }
     session(key2) {
@@ -10748,12 +11327,12 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     }
     observe(event, view) {
       if (event.kind === "prepare" || event.mode === "live") return;
-      const current = this.current(view);
+      const current2 = this.current(view);
       const id = activeConversation(this.doc);
       let session = this.requests.get(event.requestId);
       if (event.phase === "dispatch") {
         const target2 = event.conversationId && id && event.conversationId !== id ? `${this.currentOwner}#${event.conversationId}` : null;
-        session = target2 ? event.kind === "send" ? this.session(target2) : this.entries.get(target2) : current;
+        session = target2 ? event.kind === "send" ? this.session(target2) : this.entries.get(target2) : current2;
         if (!session) return;
         this.requests.set(event.requestId, session);
         if (this.requests.size > 64) {
@@ -10762,10 +11341,10 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         }
       }
       if (!session) return;
-      session.run.observe(event, session === current ? view : void 0);
+      session.run.observe(event, session === current2 ? view : void 0);
       session.queue.observe(event);
       if (event.kind === "stop" && event.phase === "dispatch" && session.queue.items.length) {
-        session.queue.paused = "已请求停止，队列暂缓。";
+        session.queue.paused = tr("已请求停止，队列暂缓。");
       }
       if (event.phase === "stream-end" || event.phase === "stream-error" || event.phase === "network-error") {
         this.requests.delete(event.requestId);
@@ -10795,7 +11374,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         () => {
           const session = this.sessions.current();
           session.run.stopped = true;
-          if (session.queue.items.length) session.queue.paused = "已请求停止，请核对后继续。";
+          if (session.queue.items.length) session.queue.paused = tr("已请求停止，请核对后继续。");
           this.schedule();
         }
       );
@@ -10809,7 +11388,11 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       this.listen();
       ctx.onCleanup(ctx.settings.watch("sending.queueEnabled", () => this.schedule()));
       ctx.onCleanup(() => this.sessions.suspend());
-      ctx.diagnose("回复完成", null, "发出一条消息并等它回复完后可检验 · site/sending/completion.ts");
+      ctx.diagnose(
+        tr("回复完成"),
+        null,
+        tr("发出一条消息并等它回复完后可检验 · site/sending/completion.ts")
+      );
       this.schedule();
     }
     listen() {
@@ -10858,7 +11441,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
           this.checking = true;
           this.schedule();
         },
-        (error) => ctx.report("官网发送状态", error),
+        (error) => ctx.report(tr("官网发送状态"), error),
         {
           blocked: (event, reason) => {
             if (event.origin === "message-edit" || event.internalContinuation) return;
@@ -10883,7 +11466,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         try {
           this.refresh();
         } catch (error) {
-          this.ctx.report("消息队列", String(error));
+          this.ctx.report(tr("消息队列"), String(error));
         }
       }, 32);
     };
@@ -10909,7 +11492,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         this.recheck = this.ctx.win.setTimeout(this.schedule, 1e3);
       const offer = this.ctx.settings.get("sending.queueEnabled", true) && !queue.attempt && !queue.editing && (!!queue.items.length || run.activeForInput(state)) && !!plainDraft(doc)?.trim();
       if (!queue.items.length) {
-        this.panel.show(queue, { status: "本轮回复后发送", action: "wait" }, offer);
+        this.panel.show(queue, { status: tr("本轮回复后发送"), action: "wait" }, offer);
         this.checking ||= offer;
         return;
       }
@@ -10932,7 +11515,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         const cleanup = () => this.ctx.win.clearTimeout(timer2);
         this.ctx.signal.addEventListener("abort", cleanup, { once: true });
       } else if (Date.now() - (this.pendingAt.get(attempt) ?? Date.now()) > 15e3 && !attempt.problem) {
-        attempt.problem = "请核对消息是否已发出";
+        attempt.problem = tr("请核对消息是否已发出");
       }
     }
     manual() {
@@ -10969,7 +11552,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         event.stopImmediatePropagation();
         if ("repeat" in event && event.repeat) return;
         if (draft2?.trim()) this.enqueue(session, state, draft2);
-        else if (draft2 === null) ctx.notify("队列只接收纯文本，这份草稿和附件保留在输入框。");
+        else if (draft2 === null) ctx.notify(tr("队列只接收纯文本，这份草稿和附件保留在输入框。"));
         this.schedule();
         return;
       }
@@ -10986,7 +11569,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if ("repeat" in event && event.repeat) return;
       if (force) this.steer(session, draft);
       else if (draft?.trim()) this.enqueue(session, state, draft);
-      else if (draft === null) ctx.notify("队列只接收纯文本，这份草稿和附件保留在输入框。");
+      else if (draft === null) ctx.notify(tr("队列只接收纯文本，这份草稿和附件保留在输入框。"));
       else if (!busy && queued) this.manual();
       this.schedule();
     };
@@ -10994,40 +11577,42 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       const { doc } = this.ctx;
       const queue = session.queue;
       if (queue.attempt?.item.text === draft) {
-        this.ctx.notify("官网尚未确认这条队首，请先核对队列。");
+        this.ctx.notify(tr("官网尚未确认这条队首，请先核对队列。"));
         return;
       }
       const clean = replaceDraft(doc, draft, "");
       if (!clean && plainDraft(doc) === draft) {
-        this.ctx.notify("官网未清空草稿，本次尚未入队。");
+        this.ctx.notify(tr("官网未清空草稿，本次尚未入队。"));
         return;
       }
       queue.add(draft, queue.items.length ? queue.anchor : session.run.anchorForQueue(state));
-      if (!clean) queue.paused = "原始文字已留在队列，请核对输入框后继续。";
+      if (!clean) queue.paused = tr("原始文字已留在队列，请核对输入框后继续。");
     }
     steer(session, draft) {
       const { ctx } = this;
       if (draft?.trim() || draft === null) {
         const button2 = actionButton(ctx.doc, "steer");
         if (button2) button2.click();
-        else ctx.notify("官网当前没有明确的插话入口，草稿已保留。");
+        else ctx.notify(tr("官网当前没有明确的插话入口，草稿已保留。"));
       } else if (session.queue.items.length && !session.queue.attempt && !session.queue.editing) {
         session.queue.paused = "";
         void this.runner.send(session, "steer");
-      } else ctx.notify("输入草稿或先加入一条待发消息。");
+      } else ctx.notify(tr("输入草稿或先加入一条待发消息。"));
     }
   };
 
   // features/sending/index.ts
   var sending = {
     id: "sending",
-    name: "消息队列与 Pro 确认",
-    description: "回复时按 ⌘Enter 排队，回复完成后依次发送。高档位发送、停止前核对，取消时保留草稿。",
+    name: tr("消息队列与 Pro 确认"),
+    description: tr(
+      "回复时按 ⌘Enter 排队，回复完成后依次发送。高档位发送、停止前核对，取消时保留草稿。"
+    ),
     fields: [
-      { kind: "boolean", key: "sending.confirmPro", label: "Pro 操作确认", defaultValue: true },
-      { kind: "boolean", key: "sending.queueEnabled", label: "启用消息队列", defaultValue: true },
-      { kind: "shortcut", key: ADD, label: "发送或忙时排队", defaultValue: "Meta+Enter" },
-      { kind: "shortcut", key: IMMEDIATE, label: "立即插话", defaultValue: "Shift+Meta+Enter" }
+      { kind: "boolean", key: "sending.confirmPro", label: tr("Pro 操作确认"), defaultValue: true },
+      { kind: "boolean", key: "sending.queueEnabled", label: tr("启用消息队列"), defaultValue: true },
+      { kind: "shortcut", key: ADD, label: tr("发送或忙时排队"), defaultValue: "Meta+Enter" },
+      { kind: "shortcut", key: IMMEDIATE, label: tr("立即插话"), defaultValue: "Shift+Meta+Enter" }
     ],
     start(ctx) {
       ctx.onCleanup(
@@ -11041,7 +11626,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
           {
             changed() {
             },
-            error: (error) => ctx.report("快捷键账户", String(error))
+            error: (error) => ctx.report(tr("快捷键账户"), String(error))
           }
         )
       );
@@ -11277,9 +11862,9 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const paths = (url) => {
       const found = /* @__PURE__ */ new Set([url.href]);
       for (const href of found) {
-        const current = new URL(href);
-        for (const [key2, val] of current.searchParams) {
-          if (!isDestination(keyName(key2), current.pathname)) continue;
+        const current2 = new URL(href);
+        for (const [key2, val] of current2.searchParams) {
+          if (!isDestination(keyName(key2), current2.pathname)) continue;
           let next = val;
           for (let i = 0; i < 3 && !absolute.test(next) && !relative.test(next); i++) {
             const decoded = next.replace(ASCII_ESCAPE, ascii);
@@ -11287,7 +11872,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
             next = decoded;
           }
           if (!absolute.test(next) && !relative.test(next)) continue;
-          const target2 = URL.parse(cleanUrl(next), current);
+          const target2 = URL.parse(cleanUrl(next), current2);
           if (target2 && /^https?:$/u.test(target2.protocol)) found.add(target2.href);
           if (found.size >= 12) return found;
         }
@@ -11588,9 +12173,9 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const prior = Object.getOwnPropertyDescriptor(host, key2);
     if (!Reflect.defineProperty(host, key2, { configurable: true, writable: true, value: method })) {
       ctx.diagnose(
-        "消息复制与打开",
+        tr("消息复制与打开"),
         false,
-        "浏览器限制了 " + String(key2) + " 的替换，普通链接仍按官网处理"
+        tr("浏览器限制了 {0} 的替换，普通链接仍按官网处理", String(key2))
       );
       return;
     }
@@ -11603,11 +12188,11 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
 
   // features/site-tools/clean-links.ts
   function selectionCopy(ctx) {
-    const { doc, win, signal } = ctx;
+    const { doc, win: win2, signal } = ctx;
     doc.addEventListener(
       "copy",
       (event) => {
-        const selected = win.getSelection();
+        const selected = win2.getSelection();
         if (event.defaultPrevented || !event.clipboardData || !selected?.rangeCount || selected.isCollapsed)
           return;
         const range = selected.getRangeAt(0);
@@ -11687,17 +12272,17 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     nativeCopy(ctx, pending, done);
   }
   function nativeCopy(ctx, pending, done) {
-    const { win, doc, signal } = ctx;
-    win.addEventListener(
+    const { win: win2, doc, signal } = ctx;
+    win2.addEventListener(
       "copy",
       (e) => {
         const action2 = pending();
         if (!action2 || !e.clipboardData) return;
         const focused = doc.activeElement;
         let selected = "";
-        if (focused instanceof win.HTMLTextAreaElement || focused instanceof win.HTMLInputElement && ["text", "url", "search"].includes(focused.type))
+        if (focused instanceof win2.HTMLTextAreaElement || focused instanceof win2.HTMLInputElement && ["text", "url", "search"].includes(focused.type))
           selected = focused.value.slice(focused.selectionStart ?? 0, focused.selectionEnd ?? 0);
-        const original = e.clipboardData.getData("text/plain") || selected || win.getSelection()?.toString() || "";
+        const original = e.clipboardData.getData("text/plain") || selected || win2.getSelection()?.toString() || "";
         const next = cleanCopiedText(original, action2);
         const html = e.clipboardData.getData("text/html");
         const rich = html && cleanHtml(doc, html, action2.expectedHref);
@@ -11715,10 +12300,12 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   }
   var cleanLinks = {
     id: "clean-links",
-    name: "干净链接",
-    description: "去掉回复和来源链接里的跟踪参数（如 utm_source=chatgpt.com），点开和复制都是干净的网址。",
+    name: tr("干净链接"),
+    description: tr(
+      "去掉回复和来源链接里的跟踪参数（如 utm_source=chatgpt.com），点开和复制都是干净的网址。"
+    ),
     start(ctx) {
-      const { win, doc, signal } = ctx;
+      const { win: win2, doc, signal } = ctx;
       const update = watchReadingLinks(ctx);
       const beforeLink = (e) => {
         const anchor = elementOf(e.target)?.closest("a[href]");
@@ -11726,7 +12313,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       };
       for (const name of ["pointerdown", "contextmenu", "click", "auxclick", "dragstart"])
         doc.addEventListener(name, beforeLink, { capture: true, signal });
-      const anchors = win.HTMLAnchorElement.prototype;
+      const anchors = win2.HTMLAnchorElement.prototype;
       const click = anchors.click;
       replace(ctx, anchors, "click", function() {
         if (signal.aborted || this.ownerDocument !== doc) return click.call(this);
@@ -11745,12 +12332,12 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         }
         return click.call(this);
       });
-      const open = win.open;
-      replace(ctx, win, "open", function(url, target2, features3) {
-        if (signal.aborted) return open.call(win, url, target2, features3);
+      const open = win2.open;
+      replace(ctx, win2, "open", function(url, target2, features3) {
+        if (signal.aborted) return open.call(win2, url, target2, features3);
         const input2 = url === void 0 ? "" : String(url);
         const clean = cleanUrl(input2);
-        return open.call(win, clean === input2 ? url : clean, target2, features3);
+        return open.call(win2, clean === input2 ? url : clean, target2, features3);
       });
       copyActions(ctx);
       selectionCopy(ctx);
@@ -11799,34 +12386,34 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   var BUSY2 = "data-cgt-dot-busy";
   var dots = {
     id: "dots-status",
-    name: "Dot 头像靠左",
-    description: "Dot 的头像默认压在正文中间。改为停在左侧空白处，思考和工作时高亮。",
+    name: tr("Dot 头像靠左"),
+    description: tr("Dot 的头像默认压在正文中间。改为停在左侧空白处，思考和工作时高亮。"),
     start(ctx) {
-      const { win, doc, signal } = ctx;
+      const { win: win2, doc, signal } = ctx;
       style(ctx, dots_default);
-      let current = null;
+      let current2 = null;
       const refresh = () => {
-        if (!current) return;
-        const dock = dotDock(doc, current);
-        if (!dock) current.removeAttribute(DOCK);
-        else if (current.getAttribute(DOCK) !== dock) current.setAttribute(DOCK, dock);
-        current.toggleAttribute(BUSY2, dotIsBusy(current));
+        if (!current2) return;
+        const dock = dotDock(doc, current2);
+        if (!dock) current2.removeAttribute(DOCK);
+        else if (current2.getAttribute(DOCK) !== dock) current2.setAttribute(DOCK, dock);
+        current2.toggleAttribute(BUSY2, dotIsBusy(current2));
       };
-      const status = new win.MutationObserver(refresh);
-      const sizes = new win.ResizeObserver(refresh);
+      const status = new win2.MutationObserver(refresh);
+      const sizes = new win2.ResizeObserver(refresh);
       const release = () => {
         status.disconnect();
         sizes.disconnect();
-        current?.removeAttribute(DOCK);
-        current?.removeAttribute(BUSY2);
-        current = null;
+        current2?.removeAttribute(DOCK);
+        current2?.removeAttribute(BUSY2);
+        current2 = null;
       };
       const discover = () => {
         const next = activeDotProfile(doc);
-        if (next === current) return;
+        if (next === current2) return;
         release();
         if (!next) return;
-        current = next;
+        current2 = next;
         status.observe(next, {
           subtree: true,
           childList: true,
@@ -11838,10 +12425,10 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         refresh();
       };
       onElements(ctx, DOT_PROFILE + ",[data-composer-body]", () => {
-        if (current?.isConnected && !current.hasAttribute(DOCK)) release();
+        if (current2?.isConnected && !current2.hasAttribute(DOCK)) release();
         discover();
       });
-      onRouteChange(win, signal, discover);
+      onRouteChange(win2, signal, discover);
       ctx.onCleanup(release);
     }
   };
@@ -11902,11 +12489,11 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       });
     }
   }
-  function watchHistory(win, signal, receive2, report) {
-    const previous = win.fetch;
-    const landingChat = activeConversation(win.document);
-    const landingMessage = historyMessageTarget(win.location.href);
-    const smallMemory = win.navigator.deviceMemory;
+  function watchHistory(win2, signal, receive2, report) {
+    const previous = win2.fetch;
+    const landingChat = activeConversation(win2.document);
+    const landingMessage = historyMessageTarget(win2.location.href);
+    const smallMemory = win2.navigator.deviceMemory;
     const wrapper = function(input2, init) {
       if (signal.aborted) return Reflect.apply(previous, this, arguments);
       const request = typeof input2 === "object" && "url" in input2 ? input2 : null;
@@ -11914,18 +12501,18 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         return Reflect.apply(previous, this, arguments);
       let url;
       try {
-        url = new URL(request?.url ?? String(input2), win.location.href);
+        url = new URL(request?.url ?? String(input2), win2.location.href);
       } catch {
         return Reflect.apply(previous, this, arguments);
       }
-      const match = url.origin === win.location.origin && PATH.exec(url.pathname);
-      if (!match || match[2] !== activeConversation(win.document))
+      const match = url.origin === win2.location.origin && PATH.exec(url.pathname);
+      if (!match || match[2] !== activeConversation(win2.document))
         return Reflect.apply(previous, this, arguments);
-      const chat = match[2], full = match[1] === "conversation", target2 = historyMessageTarget(win.location.href) ?? (landingChat === chat ? landingMessage : null);
-      const memory = win.performance.memory;
+      const chat = match[2], full = match[1] === "conversation", target2 = historyMessageTarget(win2.location.href) ?? (landingChat === chat ? landingMessage : null);
+      const memory = win2.performance.memory;
       const tight = smallMemory !== void 0 && smallMemory <= 4 || !!(memory && memory.jsHeapSizeLimit > 0 && memory.usedJSHeapSize > memory.jsHeapSizeLimit * 0.75);
       const next = !request && olderPage(url, tight);
-      const response = next ? previous.call(win, next, init) : Reflect.apply(previous, this, arguments);
+      const response = next ? previous.call(win2, next, init) : Reflect.apply(previous, this, arguments);
       void response.then(
         (r) => {
           if (!r.ok || signal.aborted || !r.headers.get("content-type")?.includes("json")) return;
@@ -11933,7 +12520,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
             tapRead(
               r,
               (body) => {
-                if (!signal.aborted && activeConversation(win.document) === chat)
+                if (!signal.aborted && activeConversation(win2.document) === chat)
                   receive2({
                     chat,
                     full,
@@ -11951,11 +12538,11 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       );
       return response;
     };
-    win.fetch = wrapper;
+    win2.fetch = wrapper;
     signal.addEventListener(
       "abort",
       () => {
-        if (win.fetch === wrapper) win.fetch = previous;
+        if (win2.fetch === wrapper) win2.fetch = previous;
       },
       { once: true }
     );
@@ -12000,7 +12587,9 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   }
 
   // features/site-tools/history.ts
-  var ROOT_NOTICE = "这条首发消息没有上一级消息。官网无法在原对话保存另一个版本。修改保留在这里，可以继续编辑或复制。";
+  var ROOT_NOTICE = tr(
+    "这条首发消息没有上一级消息。官网无法在原对话保存另一个版本。修改保留在这里，可以继续编辑或复制。"
+  );
   function rootNotice(form) {
     if (form.querySelector("[data-toolbox-edit-note]")) return;
     const note = form.ownerDocument.createElement("p");
@@ -12018,9 +12607,9 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const link = ctx.doc.createElement("a");
     link.dataset.toolboxHistoryLink = "";
     link.href = url.href;
-    link.textContent = "用官网完整历史打开这条消息";
+    link.textContent = tr("用官网完整历史打开这条消息");
     row.append(link);
-    ctx.notify("暂时没有读到这条消息的原始位置，可以用消息下方的链接重新定位。");
+    ctx.notify(tr("暂时没有读到这条消息的原始位置，可以用消息下方的链接重新定位。"));
   }
   var HistoryEdits = class {
     ctx;
@@ -12030,41 +12619,41 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     submitted = null;
     constructor(ctx) {
       this.ctx = ctx;
-      const { win, signal } = ctx;
+      const { win: win2, signal } = ctx;
       watchHistory(
-        win,
+        win2,
         signal,
         (r) => {
           this.latest = r;
           if (r.edit) this.known = { chat: r.chat, edit: r.edit };
         },
-        () => ctx.diagnose("历史父消息", null, "官网历史数据暂时无法识别。")
+        () => ctx.diagnose(tr("历史父消息"), null, tr("官网历史数据暂时无法识别。"))
       );
       const capture = { capture: true, signal };
-      win.addEventListener(
+      win2.addEventListener(
         "pointerdown",
         () => {
           this.pending = null;
         },
         capture
       );
-      win.addEventListener(
+      win2.addEventListener(
         "keydown",
         (e) => {
           if (e.key === "Escape") this.pending = null;
         },
         capture
       );
-      win.addEventListener("click", (e) => this.pencil(e), capture);
-      win.addEventListener("focusin", (e) => this.editForm(e, false), capture);
-      win.addEventListener("submit", (e) => this.editForm(e, true), capture);
-      guardTurnRequests(win, signal, (e) => {
+      win2.addEventListener("click", (e) => this.pencil(e), capture);
+      win2.addEventListener("focusin", (e) => this.editForm(e, false), capture);
+      win2.addEventListener("submit", (e) => this.editForm(e, true), capture);
+      guardTurnRequests(win2, signal, (e) => {
         if (e.kind !== "send" || e.operation !== "next" || !e.messageId) return null;
         const known = this.submitted;
         this.submitted = null;
         const changed = e.origin === "message-edit" && known && known.chat === e.conversationId && e.parentMessageId !== known.edit.parent;
         if (!e.paginationParent && !changed) return null;
-        const note = "官网提交的位置和所编辑的消息不一致，这次编辑已暂停。";
+        const note = tr("官网提交的位置和所编辑的消息不一致，这次编辑已暂停。");
         ctx.notify(note);
         return note;
       });
@@ -12096,7 +12685,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       try {
         edit = await loadEditParent(doc, target2.chat, target2.id);
       } catch {
-        this.ctx.diagnose("历史父消息", null, "官网未完成本次完整历史读取。");
+        this.ctx.diagnose(tr("历史父消息"), null, tr("官网未完成本次完整历史读取。"));
       }
       if (this.pending !== target2 || signal.aborted) return;
       this.pending = null;
@@ -12123,8 +12712,10 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   };
   var history = {
     id: "conversation-history",
-    name: "历史编辑与分批加载",
-    description: "往上翻旧对话时一次多载入一些，少等几次。编辑较早的消息时先核对位置，避免接错地方。",
+    name: tr("历史编辑与分批加载"),
+    description: tr(
+      "往上翻旧对话时一次多载入一些，少等几次。编辑较早的消息时先核对位置，避免接错地方。"
+    ),
     start(ctx) {
       new HistoryEdits(ctx);
     }
@@ -12153,8 +12744,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   // features/site-tools/embedded.ts
   var toolCards = {
     id: "tool-card-paint",
-    name: "屏幕外内容不占性能",
-    description: "滚出屏幕的工具卡片暂停绘制，长对话滚动更顺。滚回来时自动恢复。",
+    name: tr("屏幕外内容不占性能"),
+    description: tr("滚出屏幕的工具卡片暂停绘制，长对话滚动更顺。滚回来时自动恢复。"),
     start(ctx) {
       style(ctx, tool_cards_default);
       const cards = /* @__PURE__ */ new Map();
@@ -12238,9 +12829,9 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     );
   }
   function key(el, name) {
-    const win = el.ownerDocument.defaultView;
+    const win2 = el.ownerDocument.defaultView;
     el.dispatchEvent(
-      new win.KeyboardEvent("keydown", { key: name, code: name, bubbles: true, cancelable: true })
+      new win2.KeyboardEvent("keydown", { key: name, code: name, bubbles: true, cancelable: true })
     );
   }
   function branchAt(doc, target2) {
@@ -12302,12 +12893,12 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       const span = host.scrollHeight - host.clientHeight;
       if (span <= 0) return null;
       const scroll = (fraction) => {
-        const win = doc.defaultView;
+        const win2 = doc.defaultView;
         const top = span * fraction;
         const deltaY = top - host.scrollTop;
         if (Math.abs(deltaY) < 1) return;
-        host.dispatchEvent(new win.WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }));
-        doc.dispatchEvent(new win.Event("cgt:navigate-reading"));
+        host.dispatchEvent(new win2.WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }));
+        doc.dispatchEvent(new win2.Event("cgt:navigate-reading"));
         host.scrollTo({ top, behavior: "instant" });
       };
       if (!initialized) {
@@ -12365,36 +12956,36 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       }
     }
   }
-  function prepareBranch(win, point) {
-    const path = win.location.pathname;
-    if (!durableConversation(path)) throw new Error("这段对话还没有可以在新标签打开的来源地址。");
-    const store = win.localStorage;
+  function prepareBranch(win2, point) {
+    const path = win2.location.pathname;
+    if (!durableConversation(path)) throw new Error(tr("这段对话还没有可以在新标签打开的来源地址。"));
+    const store = win2.localStorage;
     const now = Date.now();
     prune(store, now);
-    const token = win.crypto.randomUUID();
+    const token = win2.crypto.randomUUID();
     const key2 = prefix + token;
-    const url = new URL(path, win.location.origin);
-    const dev = win.sessionStorage.getItem("cgt-dev") === "1";
+    const url = new URL(path, win2.location.origin);
+    const dev = win2.sessionStorage.getItem("cgt-dev") === "1";
     url.hash = (dev ? "cgt-dev&" : "") + "cgt-fork=" + token;
     store.setItem(key2, JSON.stringify({ path, point, expires: now + lifetime }));
-    const timer2 = win.setTimeout(() => store.removeItem(key2), lifetime);
+    const timer2 = win2.setTimeout(() => store.removeItem(key2), lifetime);
     return {
       url,
       discard: () => {
-        win.clearTimeout(timer2);
+        win2.clearTimeout(timer2);
         store.removeItem(key2);
       }
     };
   }
-  async function takeBranch(win) {
-    const hash = win.location.hash;
+  async function takeBranch(win2) {
+    const hash = win2.location.hash;
     const params = new URLSearchParams(hash.slice(1));
     const token = params.get("cgt-fork");
-    const path = win.location.pathname;
+    const path = win2.location.pathname;
     if (!token || !tokenPattern.test(token) || !durableConversation(path)) return null;
     const key2 = prefix + token;
     const claim2 = () => {
-      const store = win.localStorage;
+      const store = win2.localStorage;
       const raw = store.getItem(key2);
       if (!raw) return null;
       let saved2;
@@ -12411,26 +13002,26 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
         return null;
       return p;
     };
-    const point = win.navigator.locks ? await win.navigator.locks.request(key2, claim2) : claim2();
-    if (win.location.pathname === path && win.location.hash === hash) {
-      const url = new URL(win.location.href);
+    const point = win2.navigator.locks ? await win2.navigator.locks.request(key2, claim2) : claim2();
+    if (win2.location.pathname === path && win2.location.hash === hash) {
+      const url = new URL(win2.location.href);
       params.delete("cgt-fork");
       url.hash = params.size === 1 && params.has("cgt-dev") ? "cgt-dev" : params.toString();
-      win.history.replaceState(win.history.state, "", url);
+      win2.history.replaceState(win2.history.state, "", url);
     }
     return point;
   }
 
   // features/site-tools/branch-progress.ts
   function branchProgress(ctx, cancel) {
-    const { doc, win } = ctx;
-    const events = new win.AbortController();
+    const { doc, win: win2 } = ctx;
+    const events = new win2.AbortController();
     const style2 = doc.createElement("style");
     style2.textContent = COMPOSER_SELECTOR + " { visibility: hidden !important; }";
     const status = doc.createElement("div");
     status.setAttribute("role", "status");
     status.setAttribute("data-toolbox-branch-progress", "");
-    status.textContent = "正在从所选回复打开分支…";
+    status.textContent = tr("正在从所选回复打开分支…");
     Object.assign(status.style, {
       position: "fixed",
       insetInline: "0",
@@ -12454,7 +13045,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       (event) => {
         if (!event.isTrusted || hasNativeDialog(doc)) return;
         if (event.key === "Escape") cancel();
-        else if (event.key === "Enter" && (event.metaKey || event.ctrlKey || event.target instanceof win.Element && event.target.closest('[role="menu"]'))) {
+        else if (event.key === "Enter" && (event.metaKey || event.ctrlKey || event.target instanceof win2.Element && event.target.closest('[role="menu"]'))) {
           event.preventDefault();
           event.stopImmediatePropagation();
         }
@@ -12486,7 +13077,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     };
   }
   function replay(ctx, point, source) {
-    const { doc, win } = ctx;
+    const { doc, win: win2 } = ctx;
     let expires = Date.now() + 3e4;
     const nextAction = availableBranchAction(doc, point, () => {
       expires = Date.now() + 3e4;
@@ -12497,31 +13088,31 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     const clearProgress = branchProgress(ctx, () => {
       if (dispatched) return;
       finish();
-      ctx.notify("已取消分支，此标签显示原对话。");
+      ctx.notify(tr("已取消分支，此标签显示原对话。"));
     });
     function finish() {
       stopped = true;
-      win.clearTimeout(timer2);
+      win2.clearTimeout(timer2);
       clearProgress();
     }
     ctx.onCleanup(finish);
     function tick() {
       if (ctx.signal.aborted || stopped) return finish();
-      const moved = win.location.pathname !== source;
+      const moved = win2.location.pathname !== source;
       if (dispatched && moved && turns(doc).some((turn) => turnKey(turn) === point.turn)) {
-        ctx.diagnose("对话分支", true, "已从原回复在新标签打开分支。");
+        ctx.diagnose(tr("对话分支"), true, tr("已从原回复在新标签打开分支。"));
         return finish();
       }
       if (!dispatched && moved) return finish();
       if (hasNativeDialog(doc)) {
         if (dispatched) return finish();
         expires = Date.now() + 3e4;
-        timer2 = win.setTimeout(run, 400);
+        timer2 = win2.setTimeout(run, 400);
         return;
       }
       if (Date.now() >= expires) {
-        const reason = dispatched ? "已点选官网分支，请查看此标签里的官网提示。" : "未能定位到这条回复的分支菜单，原对话仍在原标签。";
-        ctx.diagnose("对话分支", false, reason);
+        const reason = dispatched ? tr("已点选官网分支，请查看此标签里的官网提示。") : tr("未能定位到这条回复的分支菜单，原对话仍在原标签。");
+        ctx.diagnose(tr("对话分支"), false, reason);
         ctx.notify(reason);
         return finish();
       }
@@ -12533,39 +13124,39 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
           action2.run();
         }
       }
-      timer2 = win.setTimeout(run, dispatched ? 200 : 100);
+      timer2 = win2.setTimeout(run, dispatched ? 200 : 100);
     }
     function run() {
       try {
         tick();
       } catch {
         finish();
-        ctx.report("对话分支", "无法操作这条回复的官网分支菜单。");
-        ctx.notify("打开分支时官网控件发生变化，原对话仍在原标签。");
+        ctx.report(tr("对话分支"), tr("无法操作这条回复的官网分支菜单。"));
+        ctx.notify(tr("打开分支时官网控件发生变化，原对话仍在原标签。"));
       }
     }
     run();
   }
   function bindBranchMenu(ctx) {
-    const { doc, win, signal } = ctx;
+    const { doc, win: win2, signal } = ctx;
     function activate(event) {
       if (!event.isTrusted || event.defaultPrevented) return;
-      if (event instanceof win.KeyboardEvent && (event.isComposing || !["Enter", " "].includes(event.key)))
+      if (event instanceof win2.KeyboardEvent && (event.isComposing || !["Enter", " "].includes(event.key)))
         return;
-      if (event instanceof win.MouseEvent && event.button !== 0) return;
+      if (event instanceof win2.MouseEvent && event.button !== 0) return;
       const source = branchAt(doc, event.target);
       if (!source) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (event instanceof win.KeyboardEvent && event.repeat) return;
+      if (event instanceof win2.KeyboardEvent && event.repeat) return;
       if (doc.querySelector("[data-toolbox-branch-progress]")) return;
       let handoff;
       try {
-        handoff = prepareBranch(win, source.point);
-        openChildTab(win, handoff.url);
+        handoff = prepareBranch(win2, source.point);
+        openChildTab(win2, handoff.url);
       } catch (error) {
         handoff?.discard();
-        ctx.notify(error instanceof Error ? error.message : "无法在新标签打开分支。");
+        ctx.notify(error instanceof Error ? error.message : tr("无法在新标签打开分支。"));
         return;
       }
       source.close();
@@ -12575,15 +13166,15 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   }
   var fork = {
     id: "branch-tabs",
-    name: "在新标签打开对话分支",
-    description: "点回复菜单里的 Branch in new chat，分支在新标签打开，原对话留在原处。",
+    name: tr("在新标签打开对话分支"),
+    description: tr("点回复菜单里的 Branch in new chat，分支在新标签打开，原对话留在原处。"),
     start(ctx) {
       bindBranchMenu(ctx);
       const path = ctx.win.location.pathname;
       void takeBranch(ctx.win).then((point) => {
         if (point && !ctx.signal.aborted && ctx.win.location.pathname === path)
           replay(ctx, point, path);
-      }).catch(() => ctx.report("对话分支", "无法读取新标签的分支信息。"));
+      }).catch(() => ctx.report(tr("对话分支"), tr("无法读取新标签的分支信息。")));
     }
   };
   var branch_tabs_default = fork;
@@ -12618,8 +13209,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   }
   var replyBar = {
     id: "reply-bar",
-    name: "精简回复操作栏",
-    description: "回复下面只留复制和“…”，并直接显示回复时间。",
+    name: tr("精简回复操作栏"),
+    description: tr("回复下面只留复制和“…”，并直接显示回复时间。"),
     start(ctx) {
       const { doc, signal } = ctx;
       style(ctx, reply_bar_default);
@@ -12672,7 +13263,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
 
   // features/site-tools/locked-entry.ts
   function installLockedEntry(ctx) {
-    const { doc, win, signal } = ctx;
+    const { doc, win: win2, signal } = ctx;
     let seen = null;
     let stopWaiting = null;
     const capture = { capture: true, signal };
@@ -12689,7 +13280,7 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     function activate(e) {
       if (!e.isTrusted || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
         return;
-      if (e instanceof win.KeyboardEvent ? e.key !== "Enter" && e.key !== " " || e.repeat : e.button !== 0)
+      if (e instanceof win2.KeyboardEvent ? e.key !== "Enter" && e.key !== " " || e.repeat : e.button !== 0)
         return;
       remember();
       const target2 = seen;
@@ -12702,33 +13293,33 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
       if (lockedHere && doc.location.pathname === "/") {
         e.preventDefault();
         e.stopImmediatePropagation();
-        win.location.assign(target2.path);
+        win2.location.assign(target2.path);
         return;
       }
       stopWaiting?.();
       const source = doc.location.href;
-      const watch = new win.MutationObserver(() => {
+      const watch = new win2.MutationObserver(() => {
         if (doc.location.href !== source || !target2.sameAccount()) return finish();
         if (!hasLockedPinDialog(doc)) return;
         finish();
-        win.location.assign(target2.path);
+        win2.location.assign(target2.path);
       });
-      const scope = new win.AbortController();
-      const timer2 = win.setTimeout(finish, 8e3);
+      const scope = new win2.AbortController();
+      const timer2 = win2.setTimeout(finish, 8e3);
       function finish() {
         watch.disconnect();
-        win.clearTimeout(timer2);
+        win2.clearTimeout(timer2);
         scope.abort();
         stopWaiting = null;
       }
       stopWaiting = finish;
       for (const event of ["pointerdown", "beforeinput", "keydown", "pagehide"])
-        win.addEventListener(event, finish, { capture: true, once: true, signal: scope.signal });
+        win2.addEventListener(event, finish, { capture: true, once: true, signal: scope.signal });
       watch.observe(doc.documentElement, { subtree: true, childList: true });
     }
-    win.addEventListener("focusin", remember, capture);
-    win.addEventListener("click", activate, capture);
-    win.addEventListener("keydown", activate, capture);
+    win2.addEventListener("focusin", remember, capture);
+    win2.addEventListener("click", activate, capture);
+    win2.addEventListener("keydown", activate, capture);
     ctx.onCleanup(() => stopWaiting?.());
     remember();
   }
@@ -12738,39 +13329,41 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   var MAX_TRIES = 40;
   var sidebar = {
     id: "sidebar-navigation",
-    name: "侧栏默认收起",
-    description: "打开网页或回到首页时收起侧栏，误点左边图标列的空白处也不会展开。点最上面的图标展开后会一直保持。",
+    name: tr("侧栏默认收起"),
+    description: tr(
+      "打开网页或回到首页时收起侧栏，误点左边图标列的空白处也不会展开。点最上面的图标展开后会一直保持。"
+    ),
     start(ctx) {
-      const { doc, win, signal } = ctx;
+      const { doc, win: win2, signal } = ctx;
       installLockedEntry(ctx);
       style(ctx, `${RAIL_BLANK} { pointer-events: none !important; }`);
       let tries = MAX_TRIES;
       let timer2 = null;
-      let path = win.location.pathname;
+      let path = win2.location.pathname;
       const attempt = () => {
-        if (timer2 !== null) win.clearTimeout(timer2);
+        if (timer2 !== null) win2.clearTimeout(timer2);
         timer2 = null;
         if (signal.aborted || tries <= 0) return;
         tries = collapseSidebar(doc) ? 0 : tries - 1;
-        if (tries > 0) timer2 = win.setTimeout(attempt, RETRY_MS);
+        if (tries > 0) timer2 = win2.setTimeout(attempt, RETRY_MS);
       };
       onElements(ctx, SIDEBAR_MOUNT, () => tries > 0 && attempt(), [SIDEBAR_STATE_ATTRIBUTE]);
-      win.addEventListener(
+      win2.addEventListener(
         "click",
         (event) => {
           if (event.isTrusted && isSidebarToggle(doc, event.target)) tries = 0;
         },
         { capture: true, signal }
       );
-      onRouteChange(win, signal, () => {
+      onRouteChange(win2, signal, () => {
         const previous = path;
-        path = win.location.pathname;
+        path = win2.location.pathname;
         if (path !== "/" || previous === "/") return;
         tries = MAX_TRIES;
         attempt();
       });
       ctx.onCleanup(() => {
-        if (timer2 !== null) win.clearTimeout(timer2);
+        if (timer2 !== null) win2.clearTimeout(timer2);
       });
     }
   };
@@ -12806,8 +13399,8 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
   // features/site-tools/search.ts
   var search = {
     id: "search-default-chats",
-    name: "搜索默认选聊天",
-    description: "打开官网全局搜索后默认查找聊天，本次搜索可随时改选全部或其他分类。",
+    name: tr("搜索默认选聊天"),
+    description: tr("打开官网全局搜索后默认查找聊天，本次搜索可随时改选全部或其他分类。"),
     start(ctx) {
       const handled = /* @__PURE__ */ new WeakSet();
       const composing = /* @__PURE__ */ new WeakSet();
@@ -12887,30 +13480,30 @@ ${K} .mathnormal + .msupsub > .vlist-t > .vlist-r > .vlist > span[style*="margin
     site_tools_default
   ];
   var features2 = groups.flatMap((group) => "id" in group ? [group] : group);
-  function isDevelopmentTab(win) {
-    if (new URLSearchParams(win.location.hash.slice(1)).has("cgt-dev"))
-      win.sessionStorage.setItem("cgt-dev", "1");
-    return win.sessionStorage.getItem("cgt-dev") === "1";
+  function isDevelopmentTab(win2) {
+    if (new URLSearchParams(win2.location.hash.slice(1)).has("cgt-dev"))
+      win2.sessionStorage.setItem("cgt-dev", "1");
+    return win2.sessionStorage.getItem("cgt-dev") === "1";
   }
-  function boot(win) {
-    if (win.top !== win) {
-      startYouTubeWheel(win);
+  function boot(win2) {
+    if (win2.top !== win2) {
+      startYouTubeWheel(win2);
       return;
     }
-    if (win.location.hostname !== "chatgpt.com" && win.location.hostname !== "x.com") return;
-    if (isDevelopmentTab(win) !== false) return;
-    if (win.location.hostname === "x.com") {
-      if (win.__chatgptToolboxImageSource === "5.0.22") return;
-      const stop = startImageSource(win);
-      win.__chatgptToolboxImageSource = "5.0.22";
-      win.addEventListener("pagehide", (event) => {
+    if (win2.location.hostname !== "chatgpt.com" && win2.location.hostname !== "x.com") return;
+    if (isDevelopmentTab(win2) !== false) return;
+    if (win2.location.hostname === "x.com") {
+      if (win2.__chatgptToolboxImageSource === "5.1.0") return;
+      const stop = startImageSource(win2);
+      win2.__chatgptToolboxImageSource = "5.1.0";
+      win2.addEventListener("pagehide", (event) => {
         if (!event.persisted) stop();
       });
       return;
     }
-    if (win.location.hostname !== "chatgpt.com" || win.__chatgptToolbox?.version === "5.0.22")
+    if (win2.location.hostname !== "chatgpt.com" || win2.__chatgptToolbox?.version === "5.1.0")
       return;
-    win.__chatgptToolbox = startToolbox(win, features2);
+    win2.__chatgptToolbox = startToolbox(win2, features2);
   }
   boot(typeof unsafeWindow === "undefined" ? window : unsafeWindow);
 })();

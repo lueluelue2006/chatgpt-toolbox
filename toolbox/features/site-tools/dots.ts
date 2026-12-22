@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import css from './dots.css';
 import type { Feature } from '../../core/feature.ts';
 import {
@@ -15,8 +16,8 @@ const BUSY = 'data-cgt-dot-busy';
 
 const dots: Feature = {
   id: 'dots-status',
-  name: 'Dot 头像靠左',
-  description: 'Dot 的头像默认压在正文中间。改为停在左侧空白处，思考和工作时高亮。',
+  name: tr('Dot 头像靠左'),
+  description: tr('Dot 的头像默认压在正文中间。改为停在左侧空白处，思考和工作时高亮。'),
   start(ctx) {
     const { win, doc, signal } = ctx;
     style(ctx, css);

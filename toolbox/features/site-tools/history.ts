@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { activeConversation, USER_UNIT_SELECTOR, userMessageEditForm } from '../../site/page.ts';
 import {
@@ -13,8 +14,9 @@ import { temporaryChat } from '../../site/input/controls.ts';
 import { guardTurnRequests } from '../../site/turn-requests.ts';
 import { captureActiveIdentity } from '../../storage/account.ts';
 
-const ROOT_NOTICE =
-  '这条首发消息没有上一级消息。官网无法在原对话保存另一个版本。修改保留在这里，可以继续编辑或复制。';
+const ROOT_NOTICE = tr(
+  '这条首发消息没有上一级消息。官网无法在原对话保存另一个版本。修改保留在这里，可以继续编辑或复制。',
+);
 type Target = { chat: string; id: string };
 type Known = { chat: string; edit: EditParent };
 
@@ -37,9 +39,9 @@ function offerLocation(ctx: FeatureContext, target: Target) {
   const link = ctx.doc.createElement('a');
   link.dataset.toolboxHistoryLink = '';
   link.href = url.href;
-  link.textContent = '用官网完整历史打开这条消息';
+  link.textContent = tr('用官网完整历史打开这条消息');
   row.append(link);
-  ctx.notify('暂时没有读到这条消息的原始位置，可以用消息下方的链接重新定位。');
+  ctx.notify(tr('暂时没有读到这条消息的原始位置，可以用消息下方的链接重新定位。'));
 }
 
 class HistoryEdits {
@@ -59,7 +61,7 @@ class HistoryEdits {
         this.latest = r;
         if (r.edit) this.known = { chat: r.chat, edit: r.edit };
       },
-      () => ctx.diagnose('历史父消息', null, '官网历史数据暂时无法识别。'),
+      () => ctx.diagnose(tr('历史父消息'), null, tr('官网历史数据暂时无法识别。')),
     );
     const capture = { capture: true, signal };
     win.addEventListener(
@@ -89,7 +91,7 @@ class HistoryEdits {
         known.chat === e.conversationId &&
         e.parentMessageId !== known.edit.parent;
       if (!e.paginationParent && !changed) return null;
-      const note = '官网提交的位置和所编辑的消息不一致，这次编辑已暂停。';
+      const note = tr('官网提交的位置和所编辑的消息不一致，这次编辑已暂停。');
       ctx.notify(note);
       return note;
     });
@@ -127,7 +129,7 @@ class HistoryEdits {
     try {
       edit = await loadEditParent(doc, target.chat, target.id);
     } catch {
-      this.ctx.diagnose('历史父消息', null, '官网未完成本次完整历史读取。');
+      this.ctx.diagnose(tr('历史父消息'), null, tr('官网未完成本次完整历史读取。'));
     }
     if (this.pending !== target || signal.aborted) return;
     this.pending = null;
@@ -159,8 +161,10 @@ class HistoryEdits {
 
 const history: Feature = {
   id: 'conversation-history',
-  name: '历史编辑与分批加载',
-  description: '往上翻旧对话时一次多载入一些，少等几次。编辑较早的消息时先核对位置，避免接错地方。',
+  name: tr('历史编辑与分批加载'),
+  description: tr(
+    '往上翻旧对话时一次多载入一些，少等几次。编辑较早的消息时先核对位置，避免接错地方。',
+  ),
   start(ctx) {
     new HistoryEdits(ctx);
   },

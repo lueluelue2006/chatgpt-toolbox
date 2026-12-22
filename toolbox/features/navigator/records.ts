@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 /** 图钉只保存在本机数据库。每个图钉自创建起保留 30 天，到期后直接删除。 */
 export const PIN_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 
@@ -45,5 +46,5 @@ export function daysLeft(pin: Pin, now: number): number {
 }
 
 export function pinTitle(pin: Pin): string {
-  return pin.target.label || '已保存的位置';
+  return pin.target.label || tr('已保存的位置');
 }

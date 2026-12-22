@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { requestMetadata, routeKind, type TurnObservation } from './turn-metadata.ts';
 import { TurnStreamBoundary } from './turn-stream.ts';
 import { observeInlineEdit } from './sending/inline-edit.ts';
@@ -49,7 +50,7 @@ export function observeTurnRequests(
   win: PageWindow,
   signal: AbortSignal,
   listener: Subscriber['listener'],
-  onError = (message: string) => win.console.warn('[工具箱·发送观察]', message),
+  onError = (message: string) => win.console.warn(tr('[工具箱·发送观察]'), message),
   options: { streams?: boolean; blocked?: Subscriber['blocked'] } = {},
 ): () => void {
   if (signal.aborted) return () => {};
@@ -137,8 +138,8 @@ class RequestHub {
         const reason = guard({ ...event });
         if (reason) return reason;
       } catch {
-        this.warn('模型预设的发前核验未完成。');
-        return '模型预设无法核实，请切回官网档位后重试。';
+        this.warn(tr('模型预设的发前核验未完成。'));
+        return tr('模型预设无法核实，请切回官网档位后重试。');
       }
     }
     return null;
@@ -148,7 +149,7 @@ class RequestHub {
     if (![...this.subscribers].some((sub) => sub.streams)) {
       for (const reader of this.readers) {
         this.readers.delete(reader);
-        void reader.cancel().catch(() => this.warn('流副本已失效，读取器将在结束时释放。'));
+        void reader.cancel().catch(() => this.warn(tr('流副本已失效，读取器将在结束时释放。')));
       }
     }
     if (this.subscribers.size) return;
@@ -165,7 +166,7 @@ class RequestHub {
     try {
       return this.describe(input, init);
     } catch {
-      this.warn('网页请求信息不可读取，本次观察已跳过。');
+      this.warn(tr('网页请求信息不可读取，本次观察已跳过。'));
       return null;
     }
   }
@@ -197,7 +198,7 @@ class RequestHub {
             this.emit({ ...event, phase: 'network-error', at: Date.now() });
         },
       )
-      .catch(() => this.warn('官网响应信息不可读取，本次状态保持未知。'));
+      .catch(() => this.warn(tr('官网响应信息不可读取，本次状态保持未知。')));
   }
 
   private describe(input: RequestInfo | URL, init?: RequestInit): TurnObservation | null {
@@ -256,7 +257,7 @@ class RequestHub {
         imagePrompts: boundary.imagePrompts,
       });
     } catch {
-      if (reader) void reader.cancel().catch(() => this.warn('流副本已失效。'));
+      if (reader) void reader.cancel().catch(() => this.warn(tr('流副本已失效。')));
       if (generation === this.generation)
         this.emit({
           ...event,
@@ -279,7 +280,7 @@ class RequestHub {
       try {
         subscriber.listener({ ...event });
       } catch {
-        this.notifyError(subscriber, '观察回调未完成，官网请求已照常处理。');
+        this.notifyError(subscriber, tr('观察回调未完成，官网请求已照常处理。'));
       }
     }
   }
@@ -289,7 +290,7 @@ class RequestHub {
       try {
         subscriber.blocked?.({ ...event }, reason);
       } catch {
-        this.notifyError(subscriber, '未能通知本地发送已暂停。');
+        this.notifyError(subscriber, tr('未能通知本地发送已暂停。'));
       }
     }
   }
@@ -302,7 +303,7 @@ class RequestHub {
     try {
       subscriber.error(message);
     } catch {
-      this.win.console.warn('[工具箱·发送观察] 诊断监听不可用');
+      this.win.console.warn(tr('[工具箱·发送观察] 诊断监听不可用'));
     }
   }
 }

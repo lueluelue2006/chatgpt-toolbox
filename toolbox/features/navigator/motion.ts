@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { activeConversation } from '../../site/page.ts';
 import { readingScroller, viewportFor } from '../../site/navigation.ts';
@@ -136,7 +137,7 @@ export class Motion {
           (offset !== null && textRect(hit.element, offset)) || hit.element.getBoundingClientRect();
         this.scroll(host, host.scrollTop + rect.top - viewportFor(host).line - delta);
         if (target.quote && offset === null)
-          this.ctx.notify('已定位到消息，原来钉住的文字可能已修改。');
+          this.ctx.notify(tr('已定位到消息，原来钉住的文字可能已修改。'));
         return true;
       }
       const top = seek(host);
@@ -154,12 +155,12 @@ export class Motion {
     let found = await this.position(target, 0, signal);
     if (!found && !signal.aborted && !this.catalog.known(target)) {
       // 官网只先载入最近几轮，较早的图钉要往上翻到它出现为止。
-      this.ctx.notify('这条在更早的内容里，正在往上找…');
+      this.ctx.notify(tr('这条在更早的内容里，正在往上找…'));
       await this.climb(signal, () => !!this.catalog.find(target));
       found = !signal.aborted && (await this.position(target, 0, signal));
     }
     if (!found && !signal.aborted)
-      this.ctx.notify('没有找到这条消息，它可能在另一个分支里，或者已被编辑。');
+      this.ctx.notify(tr('没有找到这条消息，它可能在另一个分支里，或者已被编辑。'));
     this.render();
   }
 
@@ -221,7 +222,7 @@ export class Motion {
     const route = this.route();
     await this.climb(signal, () => false);
     if (signal.aborted || this.route() !== route) return;
-    this.ctx.notify('已收录官网本次载入的 ' + this.catalog.order.length + ' 条消息。');
+    this.ctx.notify(tr('已收录官网本次载入的 {0} 条消息。', this.catalog.order.length));
     if (restore?.target) {
       const restored = await this.position(restore.target, restore.delta, signal);
       if (!restored && !signal.aborted) this.toDistance(restore.below);

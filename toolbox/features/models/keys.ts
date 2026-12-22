@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import type { SettingField } from '../../core/options.ts';
 import { matchesChord, matchesShortcut } from '../../core/shortcuts.ts';
@@ -9,13 +10,13 @@ export type ShortcutAction = { step: 1 | -1 } | { pick: ModelSelection; label: s
 const steps = [
   {
     key: 'model.lower',
-    label: '模型降一档',
+    label: tr('模型降一档'),
     defaultValue: reservedModelBindings.lower,
     action: { step: -1 },
   },
   {
     key: 'model.raise',
-    label: '模型升一档（不会升到 Pro）',
+    label: tr('模型升一档（不会升到 Pro）'),
     defaultValue: reservedModelBindings.raise,
     action: { step: 1 },
   },
@@ -55,7 +56,7 @@ const bindings: readonly {
   ...steps,
   ...picks.map(({ key, label, version, model, effort }, index) => ({
     key,
-    label: '选择 ' + label,
+    label: tr('选择 {0}', label),
     defaultValue: `Alt+Digit${index + 1},Alt+Numpad${index + 1}`,
     action: { pick: { version, model, effort }, label },
   })),

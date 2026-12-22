@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { icon } from '../../core/icon.ts';
 import { conversationPhotos, imageAtTarget, nativeImageAction } from '../../site/images/photos.ts';
@@ -27,7 +28,7 @@ function hoverButton(ctx: FeatureContext, open: Open): () => void {
   style.textContent = css;
   const button = doc.createElement('button');
   button.type = 'button';
-  button.title = '全屏查看图片';
+  button.title = tr('全屏查看图片');
   button.setAttribute('aria-label', button.title);
   button.append(icon(doc, 'M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6'));
   root.append(style, button);
@@ -71,26 +72,32 @@ function hoverButton(ctx: FeatureContext, open: Open): () => void {
 
 export const viewerFeature: Feature = {
   id: 'image-viewer',
-  name: '图片查看器',
+  name: tr('图片查看器'),
   fields: imageKeyFields,
-  description:
+  description: tr(
     '鼠标移到对话里的图片上，右上角出现全屏查看按钮，可以缩放、拖动和翻看本页其他图片。点图片本身仍打开官网的编辑界面。',
+  ),
   actions: [
-    { id: 'images', label: '查看本页图片', menu: true, run: (ctx) => galleries.get(ctx.doc)?.() },
+    {
+      id: 'images',
+      label: tr('查看本页图片'),
+      menu: true,
+      run: (ctx) => galleries.get(ctx.doc)?.(),
+    },
   ],
   start(ctx) {
-    ctx.diagnose('images.viewer', null, '打开正文中的图片后可检验查看器。');
+    ctx.diagnose('images.viewer', null, tr('打开正文中的图片后可检验查看器。'));
     let close: (() => void) | null = null;
     const open: Open = (target) => {
       if (close) return;
       const photos = conversationPhotos(ctx.doc);
       const at = target ? photos.findIndex((photo) => photo.element === target) : 0;
       if (!photos[at]) {
-        ctx.notify('当前可见对话中没有找到正文图片。');
+        ctx.notify(tr('当前可见对话中没有找到正文图片。'));
         ctx.diagnose(
           'images.viewer',
           target ? false : null,
-          '当前可见页未匹配到对应正文图片，识别入口在 site/images/photos.ts。',
+          tr('当前可见页未匹配到对应正文图片，识别入口在 site/images/photos.ts。'),
         );
         return;
       }

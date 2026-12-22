@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { KEYBOARD_PATH, ROW, keyboardRow, rowBindings } from './keymap.ts';
 
 export interface KeyChange {
@@ -86,7 +87,7 @@ export function planNativeKeys(doc: Document, mac: boolean): NativeKeyboardPlan 
 
 function requireActive(doc: Document, signal: AbortSignal, guard: NativeWriteGuard): void {
   if (signal.aborted || doc.location.pathname !== KEYBOARD_PATH || !guard.active())
-    throw new Error('当前账号、快捷键设置或功能状态已变化');
+    throw new Error(tr('当前账号、快捷键设置或功能状态已变化'));
 }
 
 function waitFor(
@@ -106,7 +107,7 @@ function waitFor(
       if (failure !== undefined) reject(failure);
       else resolve();
     };
-    const abort = () => finish(new Error('快捷键设置已关闭'));
+    const abort = () => finish(new Error(tr('快捷键设置已关闭')));
     const observer = new win.MutationObserver(() => {
       try {
         requireActive(doc, signal, guard);
@@ -116,7 +117,7 @@ function waitFor(
       }
     });
     const timeout = win.setTimeout(
-      () => finish(new Error('官网尚未确认新绑定，请检查当前行')),
+      () => finish(new Error(tr('官网尚未确认新绑定，请检查当前行'))),
       2200,
     );
     signal.addEventListener('abort', abort, { once: true });
@@ -195,7 +196,7 @@ async function recordChord(
   const expected = from ? from + ',' + chord : chord;
   const row = () => keyboardRow(doc, id);
   const record = control(row(), from ? 'add' : 'set');
-  if (currentValue(doc, id) !== from || !record) throw new Error('官网没有提供预期的录制控件');
+  if (currentValue(doc, id) !== from || !record) throw new Error(tr('官网没有提供预期的录制控件'));
   guard.checkpoint([from, expected]);
   record.click();
   let ownRecorder: HTMLButtonElement | null = null;
@@ -204,7 +205,7 @@ async function recordChord(
     requireActive(doc, signal, guard);
     ownRecorder = cancelButton(row());
     const focus = doc.activeElement;
-    if (!focus || !row()?.contains(focus)) throw new Error('按键录制已失去焦点');
+    if (!focus || !row()?.contains(focus)) throw new Error(tr('按键录制已失去焦点'));
     emitChord(focus, chord);
     await waitFor(doc, signal, guard, () => currentValue(doc, id) === expected);
     requireActive(doc, signal, guard);
@@ -226,14 +227,14 @@ export async function writeNativeRow(
 ): Promise<void> {
   requireActive(doc, signal, guard);
   let value = currentValue(doc, change.id);
-  if (value !== change.before) throw new Error('官网快捷键已在其他位置更改');
+  if (value !== change.before) throw new Error(tr('官网快捷键已在其他位置更改'));
   if (value === change.after) return;
   const maximum = value ? value.split(',').length : 0;
   for (let index = 0; value && index < maximum; index++) {
     requireActive(doc, signal, guard);
     const clear = control(keyboardRow(doc, change.id), 'clear');
     if (!clear || currentValue(doc, change.id) !== value)
-      throw new Error('官网没有提供预期的清除控件');
+      throw new Error(tr('官网没有提供预期的清除控件'));
     const allowed = afterRemovingOne(value);
     guard.checkpoint([value, ...allowed]);
     clear.click();
@@ -243,12 +244,13 @@ export async function writeNativeRow(
     });
     requireActive(doc, signal, guard);
     value = currentValue(doc, change.id);
-    if (value === null || !allowed.includes(value)) throw new Error('清除后的快捷键与预期不同');
+    if (value === null || !allowed.includes(value)) throw new Error(tr('清除后的快捷键与预期不同'));
     guard.checkpoint([value]);
   }
-  if (value !== '') throw new Error('官网没有确认清空原组合');
+  if (value !== '') throw new Error(tr('官网没有确认清空原组合'));
   for (const chord of change.after.split(',').filter(Boolean)) {
     value = await recordChord(doc, change.id, value, chord, signal, guard);
   }
-  if (currentValue(doc, change.id) !== change.after) throw new Error('官网显示的组合与预期不同');
+  if (currentValue(doc, change.id) !== change.after)
+    throw new Error(tr('官网显示的组合与预期不同'));
 }

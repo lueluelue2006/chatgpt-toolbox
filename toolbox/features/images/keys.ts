@@ -1,15 +1,16 @@
+import { tr } from '../../core/i18n.ts';
 import { normalizeShortcuts, shortcutChord } from '../../core/shortcuts.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import type { SettingField } from '../../core/options.ts';
 
 const actions = {
-  larger: ['放大图片', 'Equal,Shift+Equal,NumpadAdd'],
-  smaller: ['缩小图片', 'Minus,Shift+Minus,NumpadSubtract'],
-  reset: ['图片复位', 'Digit0,Numpad0,KeyR,Shift+KeyR'],
-  left: ['图片向左平移', 'ArrowLeft,Shift+ArrowLeft'],
-  right: ['图片向右平移', 'ArrowRight,Shift+ArrowRight'],
-  up: ['图片向上平移', 'ArrowUp,Shift+ArrowUp'],
-  down: ['图片向下平移', 'ArrowDown,Shift+ArrowDown'],
+  larger: [tr('放大图片'), 'Equal,Shift+Equal,NumpadAdd'],
+  smaller: [tr('缩小图片'), 'Minus,Shift+Minus,NumpadSubtract'],
+  reset: [tr('图片复位'), 'Digit0,Numpad0,KeyR,Shift+KeyR'],
+  left: [tr('图片向左平移'), 'ArrowLeft,Shift+ArrowLeft'],
+  right: [tr('图片向右平移'), 'ArrowRight,Shift+ArrowRight'],
+  up: [tr('图片向上平移'), 'ArrowUp,Shift+ArrowUp'],
+  down: [tr('图片向下平移'), 'ArrowDown,Shift+ArrowDown'],
 } as const;
 export type ImageKey = keyof typeof actions;
 const entries = Object.entries(actions) as [ImageKey, (typeof actions)[ImageKey]][];

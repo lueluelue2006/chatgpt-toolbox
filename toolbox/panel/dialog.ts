@@ -1,6 +1,8 @@
+import { tr } from '../core/i18n.ts';
 import { diagnosticView } from './diagnostics.ts';
 import { button, element } from './dom.ts';
 import { featureList } from './feature-list.ts';
+import { languagePicker } from './language.ts';
 import type { PanelApi } from './model.ts';
 import { settingsView } from './settings.ts';
 import { panelTabs } from './tabs.ts';
@@ -17,9 +19,18 @@ export function openDialog(
   dialog.id = 'toolbox-settings';
   dialog.setAttribute('aria-labelledby', 'toolbox-settings-title');
   const header = element(doc, 'header');
-  const title = element(doc, 'h1', '工具箱设置');
+  const title = element(doc, 'h1', tr('工具箱设置'));
   title.id = 'toolbox-settings-title';
-  header.append(title, element(doc, 'span', api.version, 'version'), button(doc, '关闭', close));
+  const language = languagePicker(doc, api.settings, (message) => {
+    status.textContent = message;
+    status.hidden = false;
+  });
+  header.append(
+    title,
+    element(doc, 'span', api.version, 'version'),
+    language,
+    button(doc, tr('关闭'), close),
+  );
   const tabs = panelTabs(doc);
   const status = element(doc, 'p', '', 'panel-status');
   status.setAttribute('role', 'status');

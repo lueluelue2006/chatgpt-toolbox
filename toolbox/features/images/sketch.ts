@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature } from '../../core/feature.ts';
 import { icon } from '../../core/icon.ts';
 import { sketchDialogs } from '../../site/images/sketch-surface.ts';
@@ -10,12 +11,13 @@ const SHRINK = 'M19 11h-6V5M5 13h6v6M13 11l6-6M11 13l-6 6';
 
 export const sketchFeature: Feature = {
   id: 'sketch-fullscreen',
-  name: 'Sketch 绘图全屏',
-  description:
+  name: tr('Sketch 绘图全屏'),
+  description: tr(
     '官网 Sketch 画板的关闭键旁边多一个按钮，让画板铺满窗口。按 Esc 先还原，再按才关闭。',
+  ),
   start(ctx) {
     const { doc, win, signal } = ctx;
-    ctx.diagnose('images.sketch', null, '打开官网 Sketch 后可检验。');
+    ctx.diagnose('images.sketch', null, tr('打开官网 Sketch 后可检验。'));
     const style = doc.createElement('style');
     style.textContent = css;
 
@@ -28,7 +30,7 @@ export const sketchFeature: Feature = {
       toggle.setAttribute('data-toolbox-ui', '');
       const render = () => {
         const full = dialog.hasAttribute(FULL);
-        toggle.title = full ? '还原画板（Esc）' : '画板铺满窗口';
+        toggle.title = full ? tr('还原画板（Esc）') : tr('画板铺满窗口');
         toggle.setAttribute('aria-label', toggle.title);
         toggle.replaceChildren(icon(doc, full ? SHRINK : EXPAND));
       };
@@ -38,7 +40,7 @@ export const sketchFeature: Feature = {
       };
       render();
       dialog.append(toggle);
-      ctx.diagnose('images.sketch', true, '已在官网 Sketch 画板上加入铺满按钮。');
+      ctx.diagnose('images.sketch', true, tr('已在官网 Sketch 画板上加入铺满按钮。'));
     }
 
     const observer = new win.MutationObserver((records) => {

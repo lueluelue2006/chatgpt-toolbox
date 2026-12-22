@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { ACTIVE_PAGE_ATTRIBUTE, isDots, TURN_STATE_ATTRIBUTE } from '../../site/page.ts';
 import {
@@ -68,7 +69,8 @@ class ResponseTimer {
     ctx.win.addEventListener(
       'offline',
       () => {
-        if (this.current) pauseTiming(this.current.timing, Date.now(), '网络离线，等待本轮继续');
+        if (this.current)
+          pauseTiming(this.current.timing, Date.now(), tr('网络离线，等待本轮继续'));
         this.display();
       },
       { signal: ctx.signal },
@@ -89,7 +91,7 @@ class ResponseTimer {
       ctx.win.clearInterval(this.ticker);
       ctx.win.clearTimeout(this.pending);
     });
-    ctx.diagnose('reading.response', null, '尚未观察到启用本功能后发起的回复。');
+    ctx.diagnose('reading.response', null, tr('尚未观察到启用本功能后发起的回复。'));
   }
 
   private frame(): ReadingFrame {
@@ -140,7 +142,7 @@ class ResponseTimer {
     this.last = frame;
     this.path = this.ctx.doc.location.pathname;
     if (this.current?.timing.ended?.reason === 'complete')
-      this.ctx.diagnose('reading.response', true, '本轮的完成标记与页面最终状态一致。');
+      this.ctx.diagnose('reading.response', true, tr('本轮的完成标记与页面最终状态一致。'));
     this.display();
   }
 
@@ -156,11 +158,11 @@ class ResponseTimer {
       now - current.timing.lastActivityAt >= 90_000 &&
       (current.stream.ended || !this.last?.busy)
     ) {
-      pauseTiming(current.timing, now, '等待本轮的新进展');
+      pauseTiming(current.timing, now, tr('等待本轮的新进展'));
       ctx.diagnose(
         'reading.response',
         null,
-        '暂时无法核实整轮结束。页面有新进展后会恢复原来的计时。',
+        tr('暂时无法核实整轮结束。页面有新进展后会恢复原来的计时。'),
       );
     }
     const animate =
@@ -177,9 +179,10 @@ class ResponseTimer {
 
 const timer: Feature = {
   id: 'response-timer',
-  name: '响应计时与生图进度',
-  description:
+  name: tr('响应计时与生图进度'),
+  description: tr(
     '记录本轮首次思考、首次输出和整轮耗时。生成图片时显示官网给出的进度。Dot 的每条回复旁边写上从点发送起用了多久。',
+  ),
   start(ctx) {
     addStyle(ctx, compactComposerInset);
     new ResponseTimer(ctx).start();

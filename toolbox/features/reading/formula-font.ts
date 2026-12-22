@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { errorText } from '../../core/journal.ts';
 import { FORMULA_FAMILY as family, handwrittenFormula } from '../../site/formula-style.ts';
@@ -43,14 +44,15 @@ async function apply(ctx: FeatureContext): Promise<void> {
 
 const formulaFont: Feature = {
   id: 'handwritten-formula',
-  name: '公式手写体',
-  description:
+  name: tr('公式手写体'),
+  description: tr(
     '普通对话里的数学公式换成 CuteNote 手写字形，正文、代码和 Dot 不变。少数字体里没有的符号仍用官网字形。',
+  ),
   start(ctx) {
     // 解压字体要占用主线程几毫秒，等页面空下来再做。对话内容要联网取，通常比这晚出现。
     const idle = ctx.win.requestIdleCallback(
       () => {
-        apply(ctx).catch((error: unknown) => ctx.report('公式手写体', errorText(error)));
+        apply(ctx).catch((error: unknown) => ctx.report(tr('公式手写体'), errorText(error)));
       },
       { timeout: 1000 },
     );

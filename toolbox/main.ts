@@ -1,3 +1,5 @@
+// 必须排在最前：后面的模块一加载就会取好界面文字。
+import './core/language.ts';
 import type { Feature } from './core/feature.ts';
 import { startToolbox } from './core/start.ts';
 import imageDrop, { startImageSource } from './features/image-drop/index.ts';

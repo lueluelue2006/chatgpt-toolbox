@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { readPublicXImage } from '../../core/gm.ts';
 import { xMediaUrl } from '../../site/x-images.ts';
 
@@ -46,23 +47,23 @@ async function readImage(url: URL, win: Window, signal: AbortSignal): Promise<Bl
     response = await win.fetch(url.href, options);
   } catch {
     signal.throwIfAborted();
-    if (!xMediaUrl(url.href)) throw new Error('图片来源未允许公开读取，或网络连接失败。');
+    if (!xMediaUrl(url.href)) throw new Error(tr('图片来源未允许公开读取，或网络连接失败。'));
     try {
       return await readPublicXImage(url.href, signal);
     } catch {
       signal.throwIfAborted();
-      throw new Error('无法读取这张 X 图片。请确认图片可公开访问及油猴的图片域名权限。');
+      throw new Error(tr('无法读取这张 X 图片。请确认图片可公开访问及油猴的图片域名权限。'));
     }
   }
-  if (!response.ok) throw new Error(`图片读取失败（HTTP ${response.status}）。`);
+  if (!response.ok) throw new Error(tr('图片读取失败（HTTP {0}）。', response.status));
   if (response.redirected || (response.url && response.url !== url.href)) {
-    throw new Error('图片地址发生了跳转。');
+    throw new Error(tr('图片地址发生了跳转。'));
   }
   try {
     return await response.blob();
   } catch {
     signal.throwIfAborted();
-    throw new Error('图片下载未完成。');
+    throw new Error(tr('图片下载未完成。'));
   }
 }
 
@@ -86,26 +87,26 @@ function filename(url: URL, type: RasterMime): string {
     .replace(/\.[^.]+$/u, '')
     .replace(/[^\p{L}\p{N}_-]+/gu, '-')
     .replace(/^-+|-+$/g, '');
-  return `${stem || '网页图片'}.${EXTENSION[type]}`;
+  return `${stem || tr('网页图片')}.${EXTENSION[type]}`;
 }
 
 /** 官网接收真实 File。网页可能用 .jpg 地址返回错误页，所以先核对字节签名和服务端标注。 */
 export async function fetchImageFile(input: URL, win: Window, signal: AbortSignal): Promise<File> {
   signal.throwIfAborted();
   const url = publicMediaUrl(input.href);
-  if (!url) throw new Error('需要可以公开读取的 HTTPS 图片地址。');
+  if (!url) throw new Error(tr('需要可以公开读取的 HTTPS 图片地址。'));
   const blob = await readImage(url, win, signal);
   const header = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
   signal.throwIfAborted();
   const type = imageMime(header);
-  if (!type) throw new Error('读取到的内容不是支持的 JPG、PNG、GIF 或 WebP 图片。');
+  if (!type) throw new Error(tr('读取到的内容不是支持的 JPG、PNG、GIF 或 WebP 图片。'));
   const declared = (blob.type.split(';')[0] || '')
     .trim()
     .toLowerCase()
     .replace(/^image\/(?:jpg|pjpeg)$/, 'image/jpeg')
     .replace(/^image\/x-png$/, 'image/png');
   if (declared && declared !== 'application/octet-stream' && declared !== type) {
-    throw new Error('图片内容与服务器标注的文件类型不一致。');
+    throw new Error(tr('图片内容与服务器标注的文件类型不一致。'));
   }
   const page = win.document.defaultView ?? globalThis;
   // 油猴拿到的 Blob 可能来自另一个执行环境。用当前页面的 File，跨环境时明确传递字节。

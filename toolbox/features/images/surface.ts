@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import type { Photo } from '../../site/images/photos.ts';
 import type { createGalleryDialog } from './dialog.ts';
@@ -30,11 +31,11 @@ function watchLoading(ctx: FeatureContext, ui: Dialog, signal: AbortSignal, load
   ui.image.addEventListener(
     'error',
     () => {
-      ui.notice.textContent = '图片地址已失效或暂时无法读取。';
+      ui.notice.textContent = tr('图片地址已失效或暂时无法读取。');
       ctx.diagnose(
         'images.viewer',
         false,
-        '正文图片地址未能加载，请检查 site/images/photos.ts 的图片来源。',
+        tr('正文图片地址未能加载，请检查 site/images/photos.ts 的图片来源。'),
       );
     },
     { signal },
@@ -94,7 +95,7 @@ export function connectSurface(
     select(photo: Photo) {
       view = resetView();
       natural = originalSize(photo);
-      ui.notice.textContent = '正在载入图片…';
+      ui.notice.textContent = tr('正在载入图片…');
       ui.image.alt = photo.alt;
       ui.image.removeAttribute('srcset');
       ui.image.removeAttribute('sizes');
@@ -110,7 +111,7 @@ export function connectSurface(
       natural = { width: ui.image.naturalWidth, height: ui.image.naturalHeight };
     }
     ui.notice.textContent = '';
-    ctx.diagnose('images.viewer', true, '原图已载入，可使用滚轮、拖动和键盘查看。');
+    ctx.diagnose('images.viewer', true, tr('原图已载入，可使用滚轮、拖动和键盘查看。'));
     measure();
   }
   watchLoading(ctx, ui, signal, loaded);

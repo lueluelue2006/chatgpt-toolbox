@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { expired, isPin, type Pin } from './records.ts';
 
 // 改库名或表结构会让已保存的图钉读不出来。
@@ -32,7 +33,7 @@ export class PinStore {
   }
 
   private open(): Promise<IDBDatabase> {
-    if (this.closed) return Promise.reject(new Error('对话目录已关闭'));
+    if (this.closed) return Promise.reject(new Error(tr('对话目录已关闭')));
     this.opening ??= new Promise<IDBDatabase>((resolve, reject) => {
       const request = this.win.indexedDB.open(DATABASE + '-' + this.scope, VERSION);
       request.onupgradeneeded = () => {
@@ -46,7 +47,7 @@ export class PinStore {
         const db = request.result;
         if (this.closed) {
           db.close();
-          reject(new Error('对话目录已关闭'));
+          reject(new Error(tr('对话目录已关闭')));
           return;
         }
         db.onversionchange = () => {
@@ -55,7 +56,7 @@ export class PinStore {
         };
         resolve(db);
       };
-      request.onerror = () => reject(request.error ?? new Error('无法打开图钉数据库'));
+      request.onerror = () => reject(request.error ?? new Error(tr('无法打开图钉数据库')));
     }).catch((error: unknown) => {
       this.opening = null;
       throw error;
@@ -82,7 +83,7 @@ export class PinStore {
         }
       };
       tx.oncomplete = () => resolve(touched);
-      tx.onabort = () => reject(tx.error ?? new Error('保存图钉失败'));
+      tx.onabort = () => reject(tx.error ?? new Error(tr('保存图钉失败')));
     });
     if (!written || this.closed) return;
     this.changed();
@@ -96,7 +97,7 @@ export class PinStore {
       const request = tx.objectStore(TABLE).getAll();
       tx.oncomplete = () =>
         resolve(request.result.filter(isPin).filter((pin) => !expired(pin, now)));
-      tx.onabort = () => reject(tx.error ?? request.error ?? new Error('读取图钉失败'));
+      tx.onabort = () => reject(tx.error ?? request.error ?? new Error(tr('读取图钉失败')));
     });
   }
 

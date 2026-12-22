@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { ReadingFrame } from '../../site/reading.ts';
 import { isTurnCompleteEvidence } from '../../site/sending/completion.ts';
 import type { TurnObservation } from '../../site/turn-metadata.ts';
@@ -21,7 +22,7 @@ export interface TimedReply {
   conversation: string | null;
   turnKey: string | null;
   /** 官网可能让同一轮多次从输出回到思考。当前阶段与第一次观察到的时间分别记录。 */
-  stage: '等待' | '思考中' | '继续思考' | '生成图片' | '输出中';
+  stage: string;
   fingerprint: string;
   streamSource: string;
   stream: {
@@ -119,7 +120,7 @@ export class ReplyLedger {
       originConversation: view.conversation,
       turnKey: null,
       timing: startTiming(event.dispatchedAt, submittedAt),
-      stage: '等待',
+      stage: tr('等待'),
       fingerprint: '',
       streamSource: event.requestId,
       stream: { ended: false, failed: false, stopped: false, terminal: false },
@@ -169,7 +170,7 @@ export class ReplyLedger {
       reply.stream.failed = true;
       reply.stream.ended = false;
       reply.stream.terminal = false;
-      pauseTiming(reply.timing, event.at, '连接中断，等待本轮继续');
+      pauseTiming(reply.timing, event.at, tr('连接中断，等待本轮继续'));
     }
     if (event.phase === 'stream-end') {
       reply.stream = {
@@ -209,13 +210,14 @@ export class ReplyLedger {
       reply.fingerprint = fingerprint;
     }
     observeVisiblePhase(reply.timing, view, at);
-    if (view.imagePending && !view.imageReady) reply.stage = '生成图片';
-    else if (view.thinking) reply.stage = reply.timing.outputAt === null ? '思考中' : '继续思考';
-    else if (view.output || view.imageReady) reply.stage = '输出中';
+    if (view.imagePending && !view.imageReady) reply.stage = tr('生成图片');
+    else if (view.thinking)
+      reply.stage = reply.timing.outputAt === null ? tr('思考中') : tr('继续思考');
+    else if (view.output || view.imageReady) reply.stage = tr('输出中');
     if (reply.stream.stopped && !view.busy && (view.complete || view.failed)) {
       endTiming(reply.timing, at, 'stopped');
     } else if (view.failed && !view.busy) {
-      pauseTiming(reply.timing, at, '官网报告本轮中断');
+      pauseTiming(reply.timing, at, tr('官网报告本轮中断'));
     } else if (isTurnCompleteEvidence(reply.turnKey, view, reply.stream)) {
       endTiming(reply.timing, at, 'complete');
     }

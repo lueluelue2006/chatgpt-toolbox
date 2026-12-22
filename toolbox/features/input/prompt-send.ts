@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { captureActiveIdentity } from '../../storage/account.ts';
 import {
@@ -74,7 +75,7 @@ export function promptSender(ctx: FeatureContext) {
       const now = draftAttachments(doc);
       if (!sameDraftAttachments(files, now) || !expected.includes(readDraft(field).trimEnd())) {
         cancel();
-        ctx.notify('草稿或附件有变化，请检查后手动发送');
+        ctx.notify(tr('草稿或附件有变化，请检查后手动发送'));
         return;
       }
       const button = (!files.length || !attachmentUploadInProgress(doc)) && nativeSendButton(doc);
@@ -85,14 +86,14 @@ export function promptSender(ctx: FeatureContext) {
       }
       if (!files.length || readSendState(doc).busy) {
         cancel();
-        ctx.notify('请检查带有 Prompt 的草稿后手动发送');
+        ctx.notify(tr('请检查带有 Prompt 的草稿后手动发送'));
         return;
       }
       if (observer) return;
       observer = observeAttachmentReadiness(form, check);
       timer = win.setTimeout(() => {
         cancel();
-        ctx.notify('附件还未就绪，翻译提示词和草稿已保留，请手动发送');
+        ctx.notify(tr('附件还未就绪，翻译提示词和草稿已保留，请手动发送'));
       }, 60_000);
     };
     // 原生编辑事务结束后再读按钮，模型确认、排队和发送仍走同一个官网点击入口。

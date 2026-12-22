@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { matchesShortcut } from '../../core/shortcuts.ts';
 import { draftAttachments } from '../../site/input/attachment-state.ts';
@@ -35,14 +36,16 @@ export function promptShortcuts(ctx: FeatureContext) {
     const prefix = ctx.settings.get(promptKey(action.id), action.text);
     if (!prefix.trim() || hasOpaqueContent(field)) {
       ctx.notify(
-        !prefix.trim() ? '请先填写这个快捷键的 Prompt' : '草稿含有特殊内容，请检查后手动发送',
+        !prefix.trim()
+          ? tr('请先填写这个快捷键的 Prompt')
+          : tr('草稿含有特殊内容，请检查后手动发送'),
       );
       return true;
     }
     // 仅有截图时，提示词就是整条消息的文字。已有正文时才需要换行分隔。
     const before = draft.trim() ? prefixText(prefix) : normalizeLines(prefix);
     if (!insertText(field, before, 'start')) {
-      ctx.notify('官网输入框未接受 Prompt，草稿仍可继续编辑');
+      ctx.notify(tr('官网输入框未接受 Prompt，草稿仍可继续编辑'));
       return true;
     }
     // 官网可能把段落分界显示成两个换行。正文内的空格、标点和换行都参与核对。

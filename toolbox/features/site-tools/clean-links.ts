@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { COMPOSER_SELECTOR } from '../../site/page.ts';
 import {
@@ -165,9 +166,10 @@ function nativeCopy(
 
 const cleanLinks: Feature = {
   id: 'clean-links',
-  name: '干净链接',
-  description:
+  name: tr('干净链接'),
+  description: tr(
     '去掉回复和来源链接里的跟踪参数（如 utm_source=chatgpt.com），点开和复制都是干净的网址。',
+  ),
   start(ctx) {
     const { win, doc, signal } = ctx;
     const update = watchReadingLinks(ctx);

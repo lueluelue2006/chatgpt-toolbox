@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { normalizeShortcuts } from '../../core/shortcuts.ts';
 import { keyboardRow, rowBindings, verifiedKeyboardScope } from '../../site/input/keymap.ts';
@@ -44,7 +45,7 @@ function historyFor(ctx: FeatureContext, key: string): Map<string, RecoveryRow> 
     !stored.every(validRow) ||
     new Set(stored.map((row) => row.id)).size !== stored.length
   )
-    throw new Error('保存的撤销清单无法核对，已保留供恢复');
+    throw new Error(tr('保存的撤销清单无法核对，已保留供恢复'));
   return new Map(stored.map((row) => [row.id, { ...row, possible: [...row.possible] }]));
 }
 
@@ -104,7 +105,7 @@ async function perform(
   const { win, doc } = ctx;
   const active = () => !ctx.signal.aborted && scopeFor(doc) === scope && wholeKeyboardPage(doc);
   if (!active()) {
-    ctx.notify('请清空官网快捷键搜索并结束录制，待完整设置列表出现后再试');
+    ctx.notify(tr('请清空官网快捷键搜索并结束录制，待完整设置列表出现后再试'));
     return;
   }
   const key = 'input.native-keys.undo.v2:' + encodeURIComponent(scope);
@@ -113,23 +114,25 @@ async function perform(
     ? undoPlan(doc, history)
     : planNativeKeys(doc, /^Mac/i.test(win.navigator.platform));
   if (!plan) {
-    ctx.notify('官网尚未显示可核对的完整快捷键列表');
+    ctx.notify(tr('官网尚未显示可核对的完整快捷键列表'));
     return;
   }
-  const skip = plan.skipped ? '，另有 ' + plan.skipped + ' 项无法安全核对' : '';
+  const skip = plan.skipped ? tr('，另有 {0} 项无法安全核对', plan.skipped) : '';
   if (!plan.changes.length) {
-    ctx.notify((undo ? '当前没有可撤销的官网绑定' : '官网可编辑的绑定已经符合预设') + skip);
+    ctx.notify(
+      undo ? tr('当前没有可撤销的官网绑定{0}', skip) : tr('官网可编辑的绑定已经符合预设{0}', skip),
+    );
     return;
   }
   const description = undo
-    ? '恢复此次预设前保存的组合'
-    : '启用聚焦输入框、新建对话、普通发送，并停用其余可编辑组合';
-  if (!win.confirm(description + '。本次修改 ' + plan.changes.length + ' 项' + skip + '。继续吗？'))
+    ? tr('恢复此次预设前保存的组合')
+    : tr('启用聚焦输入框、新建对话、普通发送，并停用其余可编辑组合');
+  if (!win.confirm(tr('{0}。本次修改 {1} 项{2}。继续吗？', description, plan.changes.length, skip)))
     return;
-  if (!active()) throw new Error('当前账号、搜索条件或功能状态已变化');
+  if (!active()) throw new Error(tr('当前账号、搜索条件或功能状态已变化'));
   for (const row of plan.changes)
     if (binding(doc, row.id) !== row.before)
-      throw new Error('确认期间官网绑定发生变化，请重新核对');
+      throw new Error(tr('确认期间官网绑定发生变化，请重新核对'));
   captureOriginals(history, plan.changes);
   const save = () =>
     ctx.settings.set(
@@ -155,7 +158,7 @@ async function perform(
     }
     save();
   }
-  ctx.notify('已更新 ' + plan.changes.length + ' 项官网快捷键' + skip);
+  ctx.notify(tr('已更新 {0} 项官网快捷键{1}', plan.changes.length, skip));
 }
 
 /** 同账号跨标签页互斥；旧数据、行位置和按键组合始终经本账号的官网设置页复核。 */
@@ -170,7 +173,7 @@ export function createNativeRestore(
     if (running || ctx.signal.aborted) return;
     const scope = scopeFor(doc);
     if (!scope) {
-      ctx.notify('当前账号身份尚未核实，暂缓修改官网快捷键');
+      ctx.notify(tr('当前账号身份尚未核实，暂缓修改官网快捷键'));
       return;
     }
     running = true;
@@ -182,15 +185,15 @@ export function createNativeRestore(
           { ifAvailable: true },
           async (lock) => {
             if (lock) await perform(ctx, scopeFor, scope, undo);
-            else ctx.notify('另一个标签页正在修改同账号快捷键');
+            else ctx.notify(tr('另一个标签页正在修改同账号快捷键'));
           },
         );
       } else {
         await perform(ctx, scopeFor, scope, undo);
       }
     } catch (error) {
-      ctx.report('官网快捷键', error instanceof Error ? error.message : '官网录制失败');
-      ctx.notify('官网快捷键更改已中止。回到原账号的完整快捷键页可以撤销已更改的组合');
+      ctx.report(tr('官网快捷键'), error instanceof Error ? error.message : tr('官网录制失败'));
+      ctx.notify(tr('官网快捷键更改已中止。回到原账号的完整快捷键页可以撤销已更改的组合'));
     } finally {
       running = false;
     }

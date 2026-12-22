@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 
 function saved(ctx: FeatureContext, key: string): number | null {
@@ -8,11 +9,11 @@ function saved(ctx: FeatureContext, key: string): number | null {
 function resizeHandles(doc: Document, box: HTMLElement) {
   const grip = doc.createElement('div');
   grip.className = 'resize-grip';
-  grip.title = '调整导航宽度';
+  grip.title = tr('调整导航宽度');
   box.append(grip);
   const corner = doc.createElement('div');
   corner.className = 'resize-corner';
-  corner.title = '调整导航大小';
+  corner.title = tr('调整导航大小');
   box.append(corner);
   return { grip, corner };
 }

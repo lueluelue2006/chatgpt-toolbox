@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { besideCorner } from '../../core/corner.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { icon } from '../../core/icon.ts';
@@ -88,10 +89,11 @@ function receive(ctx: FeatureContext): void {
     )
       return;
     if (readDraft(field) || hasAttachments(doc)) {
-      ctx.notify('首页已经有草稿，复制的提示词仍可从剪贴板粘贴');
+      ctx.notify(tr('首页已经有草稿，复制的提示词仍可从剪贴板粘贴'));
       return;
     }
-    if (!insertText(field, ticket.text, 'end')) ctx.notify('官网输入框未接收草稿，可以手动粘贴');
+    if (!insertText(field, ticket.text, 'end'))
+      ctx.notify(tr('官网输入框未接收草稿，可以手动粘贴'));
   }
   ctx.onCleanup(clear);
   observer.observe(doc.documentElement, { childList: true, subtree: true });
@@ -105,7 +107,7 @@ function offerButton(doc: Document): { host: HTMLElement; button: HTMLButtonElem
   host.dataset.toolboxUi = 'copy-prompt';
   const button = doc.createElement('button');
   button.type = 'button';
-  button.append(icon(doc, COMPOSE), '用这条发起新对话');
+  button.append(icon(doc, COMPOSE), tr('用这条发起新对话'));
   const style = doc.createElement('style');
   style.textContent = css;
   host.attachShadow({ mode: 'open' }).append(style, button);
@@ -119,7 +121,7 @@ function openWith(ctx: FeatureContext, text: string): boolean {
   const { doc, win } = ctx;
   const existing = draftField(doc);
   if ((existing && readDraft(existing).trim()) || hasAttachments(doc)) {
-    ctx.notify('当前还有草稿或附件，先处理后再打开新对话');
+    ctx.notify(tr('当前还有草稿或附件，先处理后再打开新对话'));
     return false;
   }
   const temporary = temporaryChat(doc);
@@ -128,8 +130,8 @@ function openWith(ctx: FeatureContext, text: string): boolean {
   try {
     win.sessionStorage.setItem(TICKET, JSON.stringify({ text, temporary, time: Date.now() }));
   } catch (error) {
-    ctx.report('复制提示词', error instanceof Error ? error.message : '无法暂存草稿');
-    ctx.notify('无法暂存这份草稿，复制的提示词仍在剪贴板');
+    ctx.report(tr('复制提示词'), error instanceof Error ? error.message : tr('无法暂存草稿'));
+    ctx.notify(tr('无法暂存这份草稿，复制的提示词仍在剪贴板'));
     return false;
   }
   doc.location.assign(next.href);

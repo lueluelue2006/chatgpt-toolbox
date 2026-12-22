@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { icon } from '../../core/icon.ts';
 import css from './viewer.css';
 
@@ -21,7 +22,7 @@ export function createGalleryDialog(doc: Document) {
   const style = doc.createElement('style');
   style.textContent = css;
   const dialog = doc.createElement('dialog');
-  dialog.setAttribute('aria-label', '图片查看器');
+  dialog.setAttribute('aria-label', tr('图片查看器'));
   const button = (command: GalleryCommand, label: string, content: Node) => {
     const el = doc.createElement('button');
     el.type = 'button';
@@ -40,17 +41,17 @@ export function createGalleryDialog(doc: Document) {
   const position = doc.createElement('output');
   position.className = 'pill position';
   position.setAttribute('aria-live', 'polite');
-  const previous = button('previous', '上一张（←）', icon(doc, ICONS.previous));
-  const next = button('next', '下一张（→）', icon(doc, ICONS.next));
-  const close = button('close', '关闭（Esc）', icon(doc, ICONS.close));
+  const previous = button('previous', tr('上一张（←）'), icon(doc, ICONS.previous));
+  const next = button('next', tr('下一张（→）'), icon(doc, ICONS.next));
+  const close = button('close', tr('关闭（Esc）'), icon(doc, ICONS.close));
   const factor = doc.createElement('output');
   factor.className = 'zoom';
   const zoom = doc.createElement('div');
   zoom.className = 'pill';
   zoom.append(
-    button('smaller', '缩小（−）', icon(doc, ICONS.smaller)),
-    button('reset', '适应窗口（0）', factor),
-    button('larger', '放大（+）', icon(doc, ICONS.larger)),
+    button('smaller', tr('缩小（−）'), icon(doc, ICONS.smaller)),
+    button('reset', tr('适应窗口（0）'), factor),
+    button('larger', tr('放大（+）'), icon(doc, ICONS.larger)),
   );
   const tools = doc.createElement('div');
   tools.className = 'tools';

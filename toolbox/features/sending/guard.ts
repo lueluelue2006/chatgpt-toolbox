@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { usesSendShortcut } from './keys.ts';
 import {
@@ -206,7 +207,7 @@ export class ProGuard {
       )
     )
       return null;
-    const message = '这次 Pro 操作尚未确认，请使用输入框的原生按钮重新确认。';
+    const message = tr('这次 Pro 操作尚未确认，请使用输入框的原生按钮重新确认。');
     this.ctx.notify(message);
     const draft = this.recentDraft;
     if (event.kind !== 'stop' && draft && Date.now() - draft.at < 5_000) {
@@ -244,7 +245,7 @@ export class ProGuard {
     const { doc } = this.ctx;
     const target = approvalButton(doc, button, action, recording);
     if (target.waiting(this.replay)) {
-      this.ctx.notify('正在等待上一次操作的官网回执。');
+      this.ctx.notify(tr('正在等待上一次操作的官网回执。'));
       return;
     }
     this.pendingRecording = recording;
@@ -256,7 +257,7 @@ export class ProGuard {
         this.pendingRecording = null;
         if (confirmed) this.replayButton(confirmed, action, recording);
       })
-      .catch((error: unknown) => this.ctx.report('Pro 确认', String(error)));
+      .catch((error: unknown) => this.ctx.report(tr('Pro 确认'), String(error)));
   }
 
   private readonly click = (event: MouseEvent): void => {

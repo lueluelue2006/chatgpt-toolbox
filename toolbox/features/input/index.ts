@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature } from '../../core/feature.ts';
 import { KEYBOARD_PATH } from '../../site/input/keymap.ts';
 import { installComposition } from './composition.ts';
@@ -9,13 +10,13 @@ import { inputFields } from './preferences.ts';
 
 const input: Feature = {
   id: 'input',
-  name: '输入、快捷键和 Prompt',
-  description: '发送和换行、自定义翻译、复制提示词开新对话。',
+  name: tr('输入、快捷键和 Prompt'),
+  description: tr('发送和换行、自定义翻译、复制提示词开新对话。'),
   fields: inputFields,
   actions: [
     {
       id: 'native-keyboard',
-      label: '快捷键设置…',
+      label: tr('快捷键设置…'),
       menu: true,
       run(ctx) {
         if (ctx.doc.location.pathname === KEYBOARD_PATH) {

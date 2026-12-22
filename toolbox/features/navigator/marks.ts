@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { activeConversation } from '../../site/page.ts';
 import {
@@ -29,7 +30,7 @@ export class Marks {
     this.catalog.refresh();
     const item = this.catalog.current();
     if (!item) {
-      this.ctx.notify('当前没有已加载的消息可钉住。');
+      this.ctx.notify(tr('当前没有已加载的消息可钉住。'));
       return;
     }
     const rect = item.element.getBoundingClientRect();
@@ -46,7 +47,7 @@ export class Marks {
     const doc = this.ctx.doc;
     const target = destination(doc, this.catalog.items.get(item.key) ?? item);
     if (!target.conversation) {
-      this.ctx.notify('对话保存后即可固定正文位置。');
+      this.ctx.notify(tr('对话保存后即可固定正文位置。'));
       return;
     }
     const text = item.element.textContent ?? '';
@@ -81,7 +82,7 @@ export class Marks {
     // 跨对话时只传图钉标识。浏览器不会把 hash 发给服务器，也无需把文本摘录放进地址。
     const url = savedConversationUrl(this.ctx.doc, pin.target.conversation, pin.target.path);
     if (!url) {
-      this.ctx.notify('这个图钉的对话标识无效。');
+      this.ctx.notify(tr('这个图钉的对话标识无效。'));
       return;
     }
     url.hash = new URLSearchParams({ 'cgt-mark': pin.id }).toString();

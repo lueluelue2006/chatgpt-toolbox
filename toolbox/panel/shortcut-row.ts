@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import {
   chordLabel,
   normalizeShortcuts,
@@ -89,12 +90,12 @@ class ShortcutEditor {
   }
   private keyButton(label: string, index: number) {
     const active = this.recording === index;
-    const key = button(this.doc, active ? '按下组合键…' : label, () => this.capture(index));
+    const key = button(this.doc, active ? tr('按下组合键…') : label, () => this.capture(index));
     key.className = 'keycap';
     const accept = (chord: string) => {
       if (this.recording !== index) return;
       if (this.draft.some((v, i) => i !== index && v === chord)) {
-        this.view.state.textContent = '这个组合已经在列表中。';
+        this.view.state.textContent = tr('这个组合已经在列表中。');
         return;
       }
       this.draft[index] = chord;
@@ -111,7 +112,7 @@ class ShortcutEditor {
         this.recording = null;
         setShortcutRecorder(key, null);
         delete key.dataset.recording;
-        key.textContent = label || '添加';
+        key.textContent = label || tr('添加');
         return;
       }
       e.preventDefault();
@@ -136,7 +137,7 @@ class ShortcutEditor {
   private draw() {
     const { enabled, controls, state, edit } = this.view;
     state.textContent = '';
-    enabled.textContent = this.current ? '已启用' : '已关闭';
+    enabled.textContent = this.current ? tr('已启用') : tr('已关闭');
     enabled.setAttribute('aria-checked', String(!!this.current));
     enabled.setAttribute('aria-label', this.field.label + '，' + enabled.textContent);
     const nodes: HTMLElement[] = [];
@@ -147,18 +148,20 @@ class ShortcutEditor {
         this.editing = true;
         this.draw();
       });
-      remove.setAttribute('aria-label', '移除 ' + chordLabel(v));
+      remove.setAttribute('aria-label', tr('移除 {0}', chordLabel(v)));
       nodes.push(this.keyButton(chordLabel(v), i), remove);
     });
     if (this.recording === this.draft.length) nodes.push(this.keyButton('', this.recording));
-    nodes.push(button(this.doc, '添加', () => this.capture(this.draft.length)));
+    nodes.push(button(this.doc, tr('添加'), () => this.capture(this.draft.length)));
     const prompt = this.prompt;
     if (prompt)
       nodes.push(
-        button(this.doc, '编辑 Prompt', () => editPrompt(this.doc, edit, this.settings, prompt)),
+        button(this.doc, tr('编辑 Prompt'), () =>
+          editPrompt(this.doc, edit, this.settings, prompt),
+        ),
       );
     nodes.push(
-      button(this.doc, '恢复默认', () => {
+      button(this.doc, tr('恢复默认'), () => {
         this.draft = this.field.defaultValue.split(',').filter(Boolean);
         this.editing = true;
         this.recording = null;
@@ -167,8 +170,8 @@ class ShortcutEditor {
     );
     if (this.editing)
       nodes.push(
-        button(this.doc, '取消', () => this.reset()),
-        button(this.doc, '保存', () => this.save()),
+        button(this.doc, tr('取消'), () => this.reset()),
+        button(this.doc, tr('保存'), () => this.save()),
       );
     controls.replaceChildren(...nodes);
   }
@@ -195,8 +198,8 @@ function editPrompt(doc: Document, slot: HTMLElement, settings: Settings, field:
   area.setAttribute('aria-label', field.label);
   slot.replaceChildren(
     area,
-    button(doc, '取消', () => slot.replaceChildren()),
-    button(doc, '保存 Prompt', () => {
+    button(doc, tr('取消'), () => slot.replaceChildren()),
+    button(doc, tr('保存 Prompt'), () => {
       settings.set(field.key, area.value);
       slot.replaceChildren();
     }),

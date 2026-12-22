@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature, FeatureContext } from '../../core/feature.ts';
 import { isDots } from '../../site/page.ts';
 import { onRouteChange } from '../../site/route.ts';
@@ -21,9 +22,10 @@ function choice(ctx: FeatureContext, place: Place): boolean {
 
 const readingLock: Feature = {
   id: 'reading-lock',
-  name: '阅读锁',
-  description:
+  name: tr('阅读锁'),
+  description: tr(
     '生成时停在正在读的文字。可以手动滚动、跳转或点击「到底部」，再锁住新的位置。Dot 和普通对话分别记住开关。',
+  ),
   start(ctx) {
     const { doc, win, signal } = ctx;
     let place = placeOf(doc);
@@ -42,7 +44,7 @@ const readingLock: Feature = {
       stop?.();
       stop = value ? startHolding(ctx, chosenHere) : null;
       show(value);
-      if (!value) ctx.diagnose('reading.position', null, '阅读锁已关闭，使用网站的滚动行为');
+      if (!value) ctx.diagnose('reading.position', null, tr('阅读锁已关闭，使用网站的滚动行为'));
     }
 
     for (const key of ['chat', 'dots'] as const)

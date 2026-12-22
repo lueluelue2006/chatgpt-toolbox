@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { ConversationQueue, QueueItem } from './queue-state.ts';
 
 export const ICONS = {
@@ -31,7 +32,7 @@ function editRow(
   actions: ListActions,
 ): void {
   const input = row.ownerDocument.createElement('textarea');
-  input.setAttribute('aria-label', '编辑待发消息');
+  input.setAttribute('aria-label', tr('编辑待发消息'));
   input.value = draft.text;
   input.rows = Math.min(7, Math.max(2, draft.text.split('\n').length));
   const finish = (save: boolean) => {
@@ -40,7 +41,7 @@ function editRow(
     if (!queue.editing) actions.edited();
     actions.changed();
   };
-  const save = button('保存', () => finish(true));
+  const save = button(tr('保存'), () => finish(true));
   save.disabled = !input.value.trim();
   input.addEventListener('input', () => {
     draft.text = input.value;
@@ -58,7 +59,7 @@ function editRow(
   row.append(
     input,
     save,
-    button('取消', () => finish(false)),
+    button(tr('取消'), () => finish(false)),
   );
 }
 
@@ -86,7 +87,7 @@ export function queueRow(
     for (const step of [-1, 1] as const) {
       const up = step < 0;
       const move = button(
-        up ? '上移' : '下移',
+        up ? tr('上移') : tr('下移'),
         () => {
           if (!queue.move(item.id, step)) return;
           const sibling = up ? row.previousElementSibling : row.nextElementSibling;
@@ -99,7 +100,7 @@ export function queueRow(
       row.append(move);
     }
   }
-  if (!queue.attempt) row.append(button('编辑', () => actions.edit(item), 'edit'));
-  row.append(button('移除', () => actions.remove(item), 'remove'));
+  if (!queue.attempt) row.append(button(tr('编辑'), () => actions.edit(item), 'edit'));
+  row.append(button(tr('移除'), () => actions.remove(item), 'remove'));
   return row;
 }

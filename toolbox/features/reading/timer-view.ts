@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { composer } from '../../site/page.ts';
 import css from './timer.css';
 import type { TimedReply } from './reply-ledger.ts';
@@ -11,7 +12,7 @@ export function duration(ms: number | null): string {
   return Math.floor(value / 60000) + 'm ' + Math.floor((value % 60000) / 1000) + 's';
 }
 
-const PHASES = ['准备', '思考', '输出'];
+const PHASES = [tr('准备'), tr('思考'), tr('输出')];
 
 /** 输入框下方的一行读数。阶段和完整说明在悬停提示里，断线等需要注意的状态直接显示。 */
 export function makeTimerView(doc: Document) {
@@ -22,7 +23,7 @@ export function makeTimerView(doc: Document) {
   const style = doc.createElement('style');
   style.textContent = css;
   const line = doc.createElement('output');
-  line.setAttribute('aria-label', '本轮响应计时');
+  line.setAttribute('aria-label', tr('本轮响应计时'));
   // 数字每 250ms 变化，读屏不应逐次播报。
   line.setAttribute('aria-live', 'off');
   root.append(style, line);
@@ -43,7 +44,7 @@ export function makeTimerView(doc: Document) {
   const waiting = cell('waiting');
   const image = cell('image');
   const phases = PHASES.map((name) => cell('phase', name));
-  const total = cell('total', '总计');
+  const total = cell('total', tr('总计'));
 
   /** 官网重建输入框或切换对话后，计时跟到当前的输入框下面。 */
   function attach(): void {
@@ -61,21 +62,22 @@ export function makeTimerView(doc: Document) {
     const origin = t.submittedAt ?? t.sentAt;
     const since = (at: number | null) => duration(at === null ? null : at - origin);
     const stage = t.ended
-      ? ({ complete: '已完成', stopped: '已停止', rejected: '发送未成功' } as const)[t.ended.reason]
+      ? ({ complete: tr('已完成'), stopped: tr('已停止'), rejected: tr('发送未成功') } as const)[
+          t.ended.reason
+        ]
       : (t.waiting?.reason ?? reply.stage);
     const values = [since(t.submittedAt && t.sentAt), since(t.thinkingAt), since(t.outputAt)];
     waiting(!t.ended && t.waiting ? t.waiting.reason : null);
     image(imageProgress(t));
     values.forEach((value, i) => phases[i]!(value));
     total(duration(elapsed(t, now)));
-    const title =
-      stage +
-      '\n从按下发送算起：发出请求 ' +
-      values[0] +
-      '，开始思考 ' +
-      values[1] +
-      '，开始输出 ' +
-      values[2];
+    const title = tr(
+      '{0}\n从按下发送算起：发出请求 {1}，开始思考 {2}，开始输出 {3}',
+      stage,
+      values[0],
+      values[1],
+      values[2],
+    );
     if (line.title !== title) line.title = title;
   }
   return { host, update };

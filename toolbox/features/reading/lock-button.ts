@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { icon } from '../../core/icon.ts';
 import { keepInConversationHeader } from '../../site/header.ts';
@@ -31,8 +32,8 @@ export function mountLockButton(ctx: FeatureContext, toggle: () => void) {
   return (locked: boolean) => {
     button.setAttribute('aria-pressed', String(locked));
     button.title = locked
-      ? '阅读锁已开启：回复生成时停在你正在读的位置'
-      : '阅读锁已关闭：点击后停在当前位置';
+      ? tr('阅读锁已开启：回复生成时停在你正在读的位置')
+      : tr('阅读锁已关闭：点击后停在当前位置');
     button.setAttribute('aria-label', button.title);
   };
 }

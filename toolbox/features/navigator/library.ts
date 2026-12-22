@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { readActiveScope } from '../../storage/account.ts';
 import type { Pin } from './records.ts';
@@ -40,7 +41,7 @@ export class Library {
       this.ctx.diagnose(
         'navigator.storage',
         false,
-        '无法打开此账号的图钉。可在工具箱诊断中重新打开导航重试。',
+        tr('无法打开此账号的图钉。可在工具箱诊断中重新打开导航重试。'),
       );
       this.loading = null;
     });
@@ -51,7 +52,7 @@ export class Library {
     const scope = await readActiveScope(this.ctx.doc);
     if (generation !== this.generation || this.ctx.signal.aborted) return;
     if (!scope) {
-      this.ctx.diagnose('navigator.storage', null, '尚未确认官网账号，目前可使用本页目录。');
+      this.ctx.diagnose('navigator.storage', null, tr('尚未确认官网账号，目前可使用本页目录。'));
       this.loading = null;
       return;
     }
@@ -71,12 +72,12 @@ export class Library {
       if (stale() || ticket !== this.readNumber) return;
       this.pins = pins;
       this.available = true;
-      this.ctx.diagnose('navigator.storage', true, '当前账号的图钉可读。');
+      this.ctx.diagnose('navigator.storage', true, tr('当前账号的图钉可读。'));
     } catch {
       if (stale()) return;
       this.pins = [];
       this.available = false;
-      this.ctx.diagnose('navigator.storage', false, '当前账号的图钉读取失败。');
+      this.ctx.diagnose('navigator.storage', false, tr('当前账号的图钉读取失败。'));
     }
     this.refresh();
   }
@@ -94,14 +95,14 @@ export class Library {
       current.id !== verified ||
       this.ctx.signal.aborted
     ) {
-      this.ctx.notify('请先等待官网确认当前账号，再保存图钉。');
+      this.ctx.notify(tr('请先等待官网确认当前账号，再保存图钉。'));
       return false;
     }
     try {
       await current.store.change(change, Date.now());
       return true;
     } catch {
-      if (!this.ctx.signal.aborted) this.ctx.notify('此项未能保存，原有图钉保持可用。');
+      if (!this.ctx.signal.aborted) this.ctx.notify(tr('此项未能保存，原有图钉保持可用。'));
       return false;
     }
   }

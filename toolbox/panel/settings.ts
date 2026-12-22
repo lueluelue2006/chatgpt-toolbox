@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { button, element } from './dom.ts';
 import { createInput, parseInput, readDraft, shortcutRecorder, writeDraft } from './field-input.ts';
 import type { PanelApi, PanelField } from './model.ts';
@@ -21,7 +22,7 @@ function makeForm(doc: Document, field: PanelField, index: number) {
   status.id = input.id + '-status';
   status.setAttribute('role', 'status');
   input.setAttribute('aria-describedby', description.id + ' ' + status.id);
-  const save = element(doc, 'button', '保存');
+  const save = element(doc, 'button', tr('保存'));
   save.type = 'submit';
   const operations = element(doc, 'div', '', 'actions');
   node.append(label, description, input, operations);
@@ -36,7 +37,7 @@ function fieldEditor(
   index: number,
 ): { node: HTMLFormElement; stop: () => void } {
   const { node, input, status, save, operations } = makeForm(doc, field, index);
-  const reset = button(doc, '恢复默认', () => commit(field.defaultValue, '已恢复默认值。'));
+  const reset = button(doc, tr('恢复默认'), () => commit(field.defaultValue, tr('已恢复默认值。')));
   let stored = String(settings.get(field.key, field.defaultValue));
   // 面板关闭期间，另一标签页可能已保存同样的草稿，此时继续跟随后续同步。
   if (drafts.get(field.key) === stored) drafts.delete(field.key);
@@ -64,7 +65,10 @@ function fieldEditor(
       status.textContent = success;
       updateButtons();
     } catch (error) {
-      status.textContent = '保存失败：' + (error instanceof Error ? error.message : String(error));
+      status.textContent = tr(
+        '保存失败：{0}',
+        error instanceof Error ? error.message : String(error),
+      );
     }
   }
   node.addEventListener('submit', (event) => {
@@ -74,7 +78,7 @@ function fieldEditor(
       status.textContent = result.error;
       input.setAttribute('aria-invalid', 'true');
       input.focus();
-    } else commit(result.value, '已保存。');
+    } else commit(result.value, tr('已保存。'));
   });
   input.addEventListener('input', changed);
   input.addEventListener('change', changed);
@@ -94,7 +98,7 @@ function fieldEditor(
     // 同步远端已保存的值，同时保留本标签页正在输入的草稿和光标位置。
     if (!drafts.has(field.key)) writeDraft(input, stored);
     else if (readDraft(input) === stored) drafts.delete(field.key);
-    else status.textContent = '其他标签页已更新。保存将采用这里的内容。';
+    else status.textContent = tr('其他标签页已更新。保存将采用这里的内容。');
     updateButtons();
   });
   return { node, stop };
@@ -103,7 +107,7 @@ function fieldEditor(
 export function settingsView(doc: Document, api: PanelApi, parent: HTMLElement, drafts: Drafts) {
   const rows = new Map<string, ReturnType<typeof fieldEditor>>();
   const groups = new Map<string, HTMLFieldSetElement>();
-  const empty = element(doc, 'p', '当前功能没有可编辑的偏好设置。', 'empty');
+  const empty = element(doc, 'p', tr('当前功能没有可编辑的偏好设置。'), 'empty');
   parent.append(empty);
   let index = 0;
   function refresh(): void {

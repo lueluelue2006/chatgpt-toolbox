@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { SettingField } from '../../core/options.ts';
 
 export interface PromptAction {
@@ -9,10 +10,10 @@ export interface PromptAction {
 
 const mac = typeof navigator !== 'undefined' && /^Mac/.test(navigator.platform);
 export const prompts: readonly PromptAction[] = [
-  { id: 'zh', label: '翻译成中文', text: '翻译成中文', shortcut: mac ? 'Ctrl+KeyZ' : '' },
-  { id: 'de', label: '翻译成德语', text: '翻译成德语', shortcut: mac ? 'Ctrl+KeyD' : '' },
-  { id: 'en', label: '翻译成英文', text: '翻译成英文', shortcut: mac ? 'Ctrl+KeyE' : '' },
-  { id: 'explain', label: '啥意思', text: '啥意思', shortcut: mac ? 'Ctrl+KeyS' : '' },
+  { id: 'zh', label: tr('翻译成中文'), text: tr('翻译成中文'), shortcut: mac ? 'Ctrl+KeyZ' : '' },
+  { id: 'de', label: tr('翻译成德语'), text: tr('翻译成德语'), shortcut: mac ? 'Ctrl+KeyD' : '' },
+  { id: 'en', label: tr('翻译成英文'), text: tr('翻译成英文'), shortcut: mac ? 'Ctrl+KeyE' : '' },
+  { id: 'explain', label: tr('啥意思'), text: tr('啥意思'), shortcut: mac ? 'Ctrl+KeyS' : '' },
 ];
 
 /** Dot 像即时消息，回车直接发送，⌘Enter 也能发，⇧Enter 换行。普通对话仍是回车换行。 */
@@ -26,16 +27,16 @@ export const inputFields: readonly SettingField[] = [
     {
       kind: 'shortcut',
       key: shortcutKey(action.id),
-      label: `${action.label}并发送`,
+      label: tr('{0}并发送', action.label),
       defaultValue: action.shortcut,
     },
     {
       kind: 'multiline',
       key: promptKey(action.id),
-      label: `${action.label}的 Prompt`,
+      label: tr('{0}的 Prompt', action.label),
       defaultValue: action.text,
-      description: '原样加在草稿开头，可以包含换行和代码。',
+      description: tr('原样加在草稿开头，可以包含换行和代码。'),
     },
   ]),
-  { kind: 'shortcut', key: dotsKey, label: 'Dots 发送', defaultValue: dotsDefault },
+  { kind: 'shortcut', key: dotsKey, label: tr('Dots 发送'), defaultValue: dotsDefault },
 ];

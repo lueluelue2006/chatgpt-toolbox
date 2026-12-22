@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { SendState } from '../../site/sending.ts';
 import type { TurnObservation } from '../../site/turn-requests.ts';
 
@@ -54,8 +55,10 @@ export class ConversationQueue {
 
   pendingStatus(): string {
     if (this.paused || !this.attempt) return this.paused;
-    if (!this.attempt.clicked) return '准备发送';
-    return this.attempt.requestId ? '等待发送回执' : '队首已填入，可用官网发送按钮或快捷键提交';
+    if (!this.attempt.clicked) return tr('准备发送');
+    return this.attempt.requestId
+      ? tr('等待发送回执')
+      : tr('队首已填入，可用官网发送按钮或快捷键提交');
   }
 
   add(text: string, anchor: string | null): void {
@@ -163,10 +166,10 @@ export class ConversationQueue {
     if (event.phase === 'response') {
       const status = event.httpStatus ?? 0;
       if (status >= 200 && status < 300) attempt.accepted = true;
-      else attempt.problem = '官网未接受这条消息，请核对。';
+      else attempt.problem = tr('官网未接受这条消息，请核对。');
     }
     if (event.phase === 'network-error' || event.phase === 'stream-error') {
-      attempt.problem = '连接中断，请核对是否已发出。';
+      attempt.problem = tr('连接中断，请核对是否已发出。');
     }
   }
 
@@ -206,6 +209,6 @@ export class ConversationQueue {
       this.anchor = null;
     }
     this.attempt = null;
-    this.paused = this.items.length ? '已核对，请手动继续。' : '';
+    this.paused = this.items.length ? tr('已核对，请手动继续。') : '';
   }
 }

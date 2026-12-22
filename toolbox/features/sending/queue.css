@@ -21,7 +21,7 @@ header {
   align-items: center;
   gap: 2px;
   /* 右端留给响应计时的一行读数。 */
-  max-width: max(11rem, calc(100% - 19rem));
+  max-width: max(11rem, calc(100% - 21rem));
   /* 和响应计时同高，两边的字才在一条线上。开着计时的时候，这条留白只有 16px。 */
   height: 14px;
   font-size: 11px;

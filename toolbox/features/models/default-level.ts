@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { temporaryChat } from '../../site/input/controls.ts';
 import {
@@ -83,17 +84,17 @@ export function saveCurrentAsDefault(ctx: FeatureContext): void {
   const state = nativeController(ctx.doc);
   const row = state && nativeLevels(state).find((level) => levelSelected(state, level));
   if (!state || !row) {
-    ctx.notify('还没读到当前档位，请在有输入框的页面再试');
+    ctx.notify(tr('还没读到当前档位，请在有输入框的页面再试'));
     return;
   }
   const level: DefaultLevel = { ...row, tier: state.tier };
   ctx.settings.set(KEY, level);
-  ctx.notify('新对话默认使用 ' + describe(level));
+  ctx.notify(tr('新对话默认使用 {0}', describe(level)));
 }
 
 export function useSiteDefault(ctx: FeatureContext): void {
   ctx.settings.set(KEY, false);
-  ctx.notify('新对话改用官网默认档位');
+  ctx.notify(tr('新对话改用官网默认档位'));
 }
 
 /**
@@ -115,7 +116,9 @@ export function newChatDefault(ctx: FeatureContext) {
       ctx.diagnose(
         name,
         ok,
-        (ok ? '官网已确认 ' : '官网没有确认 ') + describe(level) + ' · site/models/levels.ts',
+        ok
+          ? tr('官网已确认 {0} · site/models/levels.ts', describe(level))
+          : tr('官网没有确认 {0} · site/models/levels.ts', describe(level)),
       );
     });
   };
@@ -135,7 +138,7 @@ export function newChatDefault(ctx: FeatureContext) {
       tries = tries.filter((time) => now - time < PURE_WINDOW_MS);
       if (tries.length >= PURE_TRIES) return;
       tries.push(now);
-      choose(RESTRICTED, '保持纯 Instant');
+      choose(RESTRICTED, tr('保持纯 Instant'));
     },
     /** 用户点了新建对话。首页地址不变时，只有这个手势能说明是另一段新对话。 */
     restart(): void {
@@ -173,7 +176,7 @@ export function newChatDefault(ctx: FeatureContext) {
         );
       if (!ready) return false;
       done = true;
-      choose(wanted, '新对话默认档位');
+      choose(wanted, tr('新对话默认档位'));
       return true;
     },
   };

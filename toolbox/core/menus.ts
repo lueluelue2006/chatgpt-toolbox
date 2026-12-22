@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts';
 import type { Feature } from './feature.ts';
 import type { PanelApi } from './controls.ts';
 import { addMenu } from './gm.ts';
@@ -21,9 +22,8 @@ export function installMenus(
     const install = () => {
       const enabled = api.settings.get(key, fallback);
       remove();
-      remove = addMenu(label + '：' + (enabled ? '已开启 → 关闭' : '已关闭 → 开启'), () =>
-        set(!api.settings.get(key, fallback)),
-      );
+      const text = enabled ? tr('{0}：已开启 → 关闭', label) : tr('{0}：已关闭 → 开启', label);
+      remove = addMenu(text, () => set(!api.settings.get(key, fallback)));
     };
     install();
     root.own(api.settings.watch(key, install));
@@ -43,5 +43,5 @@ export function installMenus(
       );
     }
   }
-  root.own(addMenu('工具箱设置与诊断…', panel));
+  root.own(addMenu(tr('工具箱设置与诊断…'), panel));
 }

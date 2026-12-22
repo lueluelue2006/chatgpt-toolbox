@@ -16,27 +16,49 @@ function offline(): never {
 
 function provideGrants(win: Window) {
   const values = new Map<string, unknown>();
-  const menus = new Set<number>();
+  const menus = new Map<number, string>();
   const listeners = new Set<number>();
   let nextId = 0;
-  const register = (active: Set<number>) => {
-    active.add(++nextId);
-    return nextId;
-  };
   Object.assign(win, {
     unsafeWindow: win,
     GM_getValue: (key: string) => values.get(key),
     GM_setValue: (key: string, value: unknown) => values.set(key, value),
-    GM_addValueChangeListener: () => register(listeners),
+    GM_addValueChangeListener: () => {
+      listeners.add(++nextId);
+      return nextId;
+    },
     GM_removeValueChangeListener: (id: number) => listeners.delete(id),
-    GM_registerMenuCommand: () => register(menus),
+    GM_registerMenuCommand: (label: string) => {
+      menus.set(++nextId, label);
+      return nextId;
+    },
     GM_unregisterMenuCommand: (id: number) => menus.delete(id),
     GM_xmlhttpRequest: offline,
   });
   return { menus, listeners };
 }
 
-async function checkTab(source: string, variant: Variant, host: string, marked: boolean) {
+/** 打开面板的每一页，确认文字全是网页的语言。语言选项本身固定双语，不算在内。 */
+function checkLanguage(dialog: Element, menus: Iterable<string>, lang: string) {
+  const texts = [...menus];
+  for (const tab of dialog.querySelectorAll<HTMLElement>('[role=tab]')) {
+    tab.click();
+    const copy = dialog.cloneNode(true) as Element;
+    copy.querySelector('select.language')!.remove();
+    texts.push(copy.textContent);
+  }
+  const chinese = /[\u4e00-\u9fff].{0,20}/;
+  if (lang === 'zh-CN') for (const text of texts) assert.match(text, chinese);
+  else for (const text of texts) assert.equal(chinese.exec(text)?.[0], undefined);
+}
+
+async function checkTab(
+  source: string,
+  variant: Variant,
+  host: string,
+  marked: boolean,
+  lang = 'zh-CN',
+) {
   const win = new Window({
     url: `https://${host}/${marked ? '#cgt-dev' : ''}`,
     settings: {
@@ -45,6 +67,7 @@ async function checkTab(source: string, variant: Variant, host: string, marked: 
       fetch: { interceptor: { beforeAsyncRequest: offline, beforeSyncRequest: offline } },
     },
   });
+  win.document.documentElement.lang = lang;
   // 发布版走油猴授权路径，开发版走可用于单页调试的浏览器存储路径。
   const grants = variant === 'release' ? provideGrants(win) : undefined;
   const state = win as unknown as Indicators;
@@ -72,7 +95,9 @@ async function checkTab(source: string, variant: Variant, host: string, marked: 
       const root = panels[0]?.shadowRoot;
       assert.ok(root?.adoptedStyleSheets.length);
       handle.togglePanel();
-      assert.ok(root.querySelector('dialog'));
+      const dialog = root.querySelector('dialog');
+      assert.ok(dialog);
+      checkLanguage(dialog as unknown as Element, grants?.menus.values() ?? [], lang);
       handle.togglePanel();
       assert.equal(root.querySelector('dialog'), null);
     }
@@ -98,6 +123,7 @@ for (const variant of variants) {
   for (const host of ['chatgpt.com', 'x.com']) {
     await checkTab(source, variant, host, false);
     await checkTab(source, variant, host, true);
+    if (host === 'chatgpt.com') await checkTab(source, variant, host, variant === 'dev', 'en-US');
   }
-  console.log(`${name} 通过双站点入口、重复载入与面板开关验证。`);
+  console.log(`${name} 通过双站点入口、重复载入、面板开关与中英文界面验证。`);
 }

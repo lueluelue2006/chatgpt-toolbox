@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts';
 // 油猴接口集中在这里。真实安装使用同步 GM 存储，开发页单独载入时使用同源浏览器存储。
 type MenuId = number | string;
 type Changed = (key: string, before: unknown, after: unknown, remote: boolean) => void;
@@ -15,13 +16,13 @@ declare function GM_openInTab(
 /** 分支要在同一浏览器窗口里打开一个活动标签；关闭后 Chrome 可以回到来源标签。 */
 export function openChildTab(win: Window, url: URL): void {
   if (url.origin !== win.location.origin || url.protocol !== 'https:')
-    throw new Error('分支地址不属于当前站点');
+    throw new Error(tr('分支地址不属于当前站点'));
   if (typeof GM_openInTab === 'function') {
     GM_openInTab(url.href, { active: true, insert: true, setParent: true });
     return;
   }
   const child = win.open('about:blank', '_blank');
-  if (!child) throw new Error('浏览器未能打开新标签');
+  if (!child) throw new Error(tr('浏览器未能打开新标签'));
   child.opener = null;
   child.location.replace(url.href);
 }
@@ -56,7 +57,7 @@ export function openStorage(win: Window): SettingStorage {
     },
     write(key, value) {
       const raw = JSON.stringify(value);
-      if (raw === undefined) throw new TypeError('设置值不能保存为 JSON');
+      if (raw === undefined) throw new TypeError(tr('设置值不能保存为 JSON'));
       storage.setItem(name(key), raw);
     },
     observe(key, change) {
@@ -106,7 +107,7 @@ function publicImageUrl(raw: string): URL {
     url.password ||
     !/^\/media\/[^/]+$/.test(url.pathname)
   ) {
-    throw new Error('请直接拖入 X 的公开图片');
+    throw new Error(tr('请直接拖入 X 的公开图片'));
   }
   url.hash = '';
   return url;
@@ -121,13 +122,13 @@ export function readPublicXImage(raw: string, signal: AbortSignal): Promise<Blob
       return;
     }
     if (typeof GM_xmlhttpRequest !== 'function') {
-      reject(new Error('油猴尚未提供 X 图片读取权限'));
+      reject(new Error(tr('油猴尚未提供 X 图片读取权限')));
       return;
     }
     let request: ImageRequest | undefined;
     const abort = () => {
       request?.abort();
-      reject(signal.reason ?? new DOMException('已取消读取图片', 'AbortError'));
+      reject(signal.reason ?? new DOMException(tr('已取消读取图片'), 'AbortError'));
     };
     const finish = () => signal.removeEventListener('abort', abort);
     signal.addEventListener('abort', abort, { once: true });
@@ -143,14 +144,14 @@ export function readPublicXImage(raw: string, signal: AbortSignal): Promise<Blob
           finish();
           try {
             if (result.finalUrl && publicImageUrl(result.finalUrl).href !== url.href) {
-              throw new Error('图片地址发生重定向');
+              throw new Error(tr('图片地址发生重定向'));
             }
             if (
               result.status < 200 ||
               result.status >= 300 ||
               !result.response?.type.startsWith('image/')
             ) {
-              throw new Error('图片服务器没有返回可用图片');
+              throw new Error(tr('图片服务器没有返回可用图片'));
             }
             resolve(result.response);
           } catch (error) {
@@ -159,15 +160,15 @@ export function readPublicXImage(raw: string, signal: AbortSignal): Promise<Blob
         },
         onerror() {
           finish();
-          reject(new Error('无法读取 X 的公开图片'));
+          reject(new Error(tr('无法读取 X 的公开图片')));
         },
         ontimeout() {
           finish();
-          reject(new Error('读取 X 图片超时'));
+          reject(new Error(tr('读取 X 图片超时')));
         },
         onabort() {
           finish();
-          reject(signal.reason ?? new DOMException('已取消读取图片', 'AbortError'));
+          reject(signal.reason ?? new DOMException(tr('已取消读取图片'), 'AbortError'));
         },
       });
     } catch (error) {

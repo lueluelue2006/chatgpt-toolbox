@@ -1,10 +1,12 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { inTextChat, readSelectedModel } from '../../site/models.ts';
-import { activeConversation, composer, editor } from '../../site/page.ts';
+import { activeConversation, editor } from '../../site/page.ts';
 import { actionButton, readSendState, type SendAction } from '../../site/sending.ts';
 import { plainDraft, replaceDraft } from '../../site/sending/draft.ts';
 import { clickSubmit } from '../../site/sending/submit-gesture.ts';
 import { guardTurnRequests, type TurnObservation } from '../../site/turn-requests.ts';
+import { awaitButton } from './await-button.ts';
 import { modelSignature } from './confirmation.ts';
 import type { ProGuard } from './guard.ts';
 import { canSubmitFilledHead } from './queue-input.ts';
@@ -13,48 +15,6 @@ import type { Session } from './sessions.ts';
 
 type Kind = 'send' | 'steer';
 type Attempt = NonNullable<ConversationQueue['attempt']>;
-
-/** 填入后先等官网自己的 React 提交产生可用按钮。定时器抵达时仍先检查控件，兼容后台节流。 */
-function awaitButton(
-  ctx: FeatureContext,
-  kind: Kind,
-  valid: () => boolean,
-): Promise<HTMLButtonElement | null> {
-  return new Promise((resolve) => {
-    const scope = composer(ctx.doc);
-    if (!scope || ctx.signal.aborted) {
-      resolve(null);
-      return;
-    }
-    const watch = new ctx.win.MutationObserver(() => check(false));
-    const timer = ctx.win.setTimeout(() => check(true), 2500);
-    function stop(value: HTMLButtonElement | null): void {
-      ctx.win.clearTimeout(timer);
-      watch.disconnect();
-      ctx.signal.removeEventListener('abort', abort);
-      resolve(value);
-    }
-    function abort(): void {
-      stop(null);
-    }
-    function check(end: boolean): void {
-      if (!valid()) {
-        stop(null);
-        return;
-      }
-      const button = actionButton(ctx.doc, kind);
-      if (button || end) stop(button);
-    }
-    watch.observe(scope, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['disabled', 'aria-disabled', 'aria-label', 'type'],
-    });
-    ctx.signal.addEventListener('abort', abort, { once: true });
-    check(false);
-  });
-}
 
 /**
  * 队首先借用当前对话的输入框，等待官网启用发送按钮。这段时间用户仍可编辑草稿。
@@ -127,7 +87,7 @@ export class QueueRunner {
       this.manual = null;
       return null;
     }
-    return '这条队首的请求已经发出，请等待官网回执。';
+    return tr('这条队首的请求已经发出，请等待官网回执。');
   }
 
   /** 普通发送键遇到自己回填的原文，应操作眼前的原生控件，不能再把相同文字加回队列。 */
@@ -153,7 +113,7 @@ export class QueueRunner {
     const attempt = session.queue.attempt;
     if (!attempt?.clicked || attempt.requestId) return;
     attempt.detached = true;
-    attempt.problem = '草稿已变化，请核对先前的队首。';
+    attempt.problem = tr('草稿已变化，请核对先前的队首。');
   };
 
   private handOff(event: Event, session: Session, attempt: Attempt, action?: SendAction): boolean {
@@ -196,10 +156,12 @@ export class QueueRunner {
     if (!staged && !attempt.clicked) return false;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (staged) this.cancel(session, '检测到手动提交，已撤回准备中的队首。');
+    if (staged) this.cancel(session, tr('检测到手动提交，已撤回准备中的队首。'));
     else
       ctx.notify(
-        attempt.requestId ? '队首请求已发出，正在等待官网回执。' : '请核对当前轮次和官网发送按钮。',
+        attempt.requestId
+          ? tr('队首请求已发出，正在等待官网回执。')
+          : tr('请核对当前轮次和官网发送按钮。'),
       );
     return true;
   }
@@ -221,7 +183,7 @@ export class QueueRunner {
       !staged.editor.contains(event.target)
     )
       return;
-    this.cancel(staged.session, '检测到新的输入，队列已暂停。');
+    this.cancel(staged.session, tr('检测到新的输入，队列已暂停。'));
   };
 
   private cancel(session: Session, reason: string): void {
@@ -274,12 +236,12 @@ export class QueueRunner {
     };
     try {
       if (!(await this.guard.approve(kind, () => stageValid() && plainDraft(doc) === ''))) {
-        this.cancel(session, '本次发送已取消，队首已保留。');
+        this.cancel(session, tr('本次发送已取消，队首已保留。'));
         return;
       }
       const model = modelSignature(readSelectedModel(doc));
       if (!stageValid() || !replaceDraft(doc, '', head.text)) {
-        this.cancel(session, '输入框、档位或轮次已变化，请核对草稿和队首。');
+        this.cancel(session, tr('输入框、档位或轮次已变化，请核对草稿和队首。'));
         return;
       }
       this.staged = { session, text: head.text, editor: field };
@@ -294,16 +256,16 @@ export class QueueRunner {
       }
       this.staged = null;
       attempt.clicked = true;
-      ctx.diagnose('官网发送控件', true, '已识别活动输入框的原生控件。');
+      ctx.diagnose(tr('官网发送控件'), true, tr('已识别活动输入框的原生控件。'));
       if (!clickSubmit(doc, byQueue, () => this.guard.replayButton(button, kind))) {
         attempt.clicked = false;
         this.staged = { session, editor: field, text: head.text };
-        this.cancel(session, '提交前官网按钮已失效，队首已保留。');
+        this.cancel(session, tr('提交前官网按钮已失效，队首已保留。'));
       }
     } catch (error) {
-      ctx.report('队列发送', String(error));
-      if (attempt.clicked) attempt.problem = '提交结果不明，请核对官网。';
-      else this.cancel(session, '未能完成准备，请核对草稿。');
+      ctx.report(tr('队列发送'), String(error));
+      if (attempt.clicked) attempt.problem = tr('提交结果不明，请核对官网。');
+      else this.cancel(session, tr('未能完成准备，请核对草稿。'));
     } finally {
       this.update();
     }
@@ -312,10 +274,14 @@ export class QueueRunner {
   private missingButton(session: Session, kind: Kind): void {
     const steer = kind === 'steer';
     const reason = steer
-      ? '当前模型没有明确的原生插话入口。'
-      : '未能确认发送按钮或草稿已变化，队首已保留。';
+      ? tr('当前模型没有明确的原生插话入口。')
+      : tr('未能确认发送按钮或草稿已变化，队首已保留。');
     const file = steer ? 'site/sending/native-mode.ts' : 'site/sending.ts';
-    this.ctx.diagnose('官网发送控件', steer ? null : false, reason + '维护位置为 ' + file + '。');
+    this.ctx.diagnose(
+      tr('官网发送控件'),
+      steer ? null : false,
+      tr('{0}维护位置为 {1}。', reason, file),
+    );
     this.cancel(session, reason);
   }
 

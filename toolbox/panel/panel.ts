@@ -1,3 +1,4 @@
+import { locale } from '../core/i18n.ts';
 import { openDialog } from './dialog.ts';
 import { element } from './dom.ts';
 import type { PanelApi } from './model.ts';
@@ -8,7 +9,7 @@ function entrance(win: Window & typeof globalThis) {
   const holder = element(doc, 'div');
   holder.dataset.toolboxPanelRoot = '';
   holder.dataset.toolboxUi = '';
-  holder.lang = 'zh-CN';
+  holder.lang = locale();
   const root = holder.attachShadow({ mode: 'open' });
   const sheet = new win.CSSStyleSheet();
   sheet.replaceSync(css);

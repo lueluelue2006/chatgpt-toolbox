@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { machineId } from '../../site/turn-metadata.ts';
 import type { BranchPoint } from '../../site/tools/branch-menu.ts';
 
@@ -26,7 +27,7 @@ function prune(store: Storage, now: number): void {
 
 export function prepareBranch(win: Window & typeof globalThis, point: BranchPoint) {
   const path = win.location.pathname;
-  if (!durableConversation(path)) throw new Error('这段对话还没有可以在新标签打开的来源地址。');
+  if (!durableConversation(path)) throw new Error(tr('这段对话还没有可以在新标签打开的来源地址。'));
   const store = win.localStorage;
   const now = Date.now();
   prune(store, now);

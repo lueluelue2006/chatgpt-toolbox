@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { activeConversation } from '../../site/page.ts';
 import { readSendState, type SendState } from '../../site/sending.ts';
 import type { TurnObservation } from '../../site/turn-requests.ts';
@@ -11,7 +12,7 @@ export interface Session {
 }
 
 const books = new WeakMap<Document, Sessions>();
-const SWITCHED = '已切换会话。回来后请核对并点继续。';
+const SWITCHED = tr('已切换会话。回来后请核对并点继续。');
 
 /** 关开总开关只更换监听器。待发文字仍与该标签页一起存活，刷新后正常清空。 */
 export function sessionsFor(doc: Document): Sessions {
@@ -65,7 +66,7 @@ export class Sessions {
     for (const session of this.entries.values()) {
       session.run.stopped = true;
       if (!session.queue.items.length) continue;
-      session.queue.paused = '功能已停用过，请核对队列后继续。';
+      session.queue.paused = tr('功能已停用过，请核对队列后继续。');
     }
   }
 
@@ -200,7 +201,7 @@ export class Sessions {
     session.run.observe(event, session === current ? view : undefined);
     session.queue.observe(event);
     if (event.kind === 'stop' && event.phase === 'dispatch' && session.queue.items.length) {
-      session.queue.paused = '已请求停止，队列暂缓。';
+      session.queue.paused = tr('已请求停止，队列暂缓。');
     }
     if (
       event.phase === 'stream-end' ||

@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { COMPOSER_SELECTOR } from '../../site/page.ts';
 import { hasNativeDialog } from '../../site/tools/branch-menu.ts';
@@ -11,7 +12,7 @@ export function branchProgress(ctx: FeatureContext, cancel: () => void) {
   const status = doc.createElement('div');
   status.setAttribute('role', 'status');
   status.setAttribute('data-toolbox-branch-progress', '');
-  status.textContent = '正在从所选回复打开分支…';
+  status.textContent = tr('正在从所选回复打开分支…');
   Object.assign(status.style, {
     position: 'fixed',
     insetInline: '0',

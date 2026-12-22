@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { FeatureContext } from '../../core/feature.ts';
 import { inTextChat } from '../../site/models.ts';
 import { activeConversation } from '../../site/page.ts';
@@ -40,7 +41,7 @@ export class SendingController {
       () => {
         const session = this.sessions.current();
         session.run.stopped = true;
-        if (session.queue.items.length) session.queue.paused = '已请求停止，请核对后继续。';
+        if (session.queue.items.length) session.queue.paused = tr('已请求停止，请核对后继续。');
         this.schedule();
       },
     );
@@ -55,7 +56,11 @@ export class SendingController {
     this.listen();
     ctx.onCleanup(ctx.settings.watch<boolean>('sending.queueEnabled', () => this.schedule()));
     ctx.onCleanup(() => this.sessions.suspend());
-    ctx.diagnose('回复完成', null, '发出一条消息并等它回复完后可检验 · site/sending/completion.ts');
+    ctx.diagnose(
+      tr('回复完成'),
+      null,
+      tr('发出一条消息并等它回复完后可检验 · site/sending/completion.ts'),
+    );
     this.schedule();
   }
 
@@ -111,7 +116,7 @@ export class SendingController {
         this.checking = true;
         this.schedule();
       },
-      (error) => ctx.report('官网发送状态', error),
+      (error) => ctx.report(tr('官网发送状态'), error),
       {
         blocked: (event, reason) => {
           if (event.origin === 'message-edit' || event.internalContinuation) return;
@@ -138,7 +143,7 @@ export class SendingController {
       try {
         this.refresh();
       } catch (error) {
-        this.ctx.report('消息队列', String(error));
+        this.ctx.report(tr('消息队列'), String(error));
       }
     }, 32);
   };
@@ -175,7 +180,7 @@ export class SendingController {
       (!!queue.items.length || run.activeForInput(state)) &&
       !!plainDraft(doc)?.trim();
     if (!queue.items.length) {
-      this.panel.show(queue, { status: '本轮回复后发送', action: 'wait' }, offer);
+      this.panel.show(queue, { status: tr('本轮回复后发送'), action: 'wait' }, offer);
       this.checking ||= offer;
       return;
     }
@@ -205,7 +210,7 @@ export class SendingController {
       Date.now() - (this.pendingAt.get(attempt) ?? Date.now()) > 15_000 &&
       !attempt.problem
     ) {
-      attempt.problem = '请核对消息是否已发出';
+      attempt.problem = tr('请核对消息是否已发出');
     }
   }
 
@@ -249,7 +254,7 @@ export class SendingController {
       event.stopImmediatePropagation();
       if ('repeat' in event && event.repeat) return;
       if (draft?.trim()) this.enqueue(session, state, draft);
-      else if (draft === null) ctx.notify('队列只接收纯文本，这份草稿和附件保留在输入框。');
+      else if (draft === null) ctx.notify(tr('队列只接收纯文本，这份草稿和附件保留在输入框。'));
       this.schedule();
       return;
     }
@@ -272,7 +277,7 @@ export class SendingController {
     if ('repeat' in event && event.repeat) return;
     if (force) this.steer(session, draft);
     else if (draft?.trim()) this.enqueue(session, state, draft);
-    else if (draft === null) ctx.notify('队列只接收纯文本，这份草稿和附件保留在输入框。');
+    else if (draft === null) ctx.notify(tr('队列只接收纯文本，这份草稿和附件保留在输入框。'));
     else if (!busy && queued) this.manual();
     this.schedule();
   };
@@ -281,16 +286,16 @@ export class SendingController {
     const { doc } = this.ctx;
     const queue = session.queue;
     if (queue.attempt?.item.text === draft) {
-      this.ctx.notify('官网尚未确认这条队首，请先核对队列。');
+      this.ctx.notify(tr('官网尚未确认这条队首，请先核对队列。'));
       return;
     }
     const clean = replaceDraft(doc, draft, '');
     if (!clean && plainDraft(doc) === draft) {
-      this.ctx.notify('官网未清空草稿，本次尚未入队。');
+      this.ctx.notify(tr('官网未清空草稿，本次尚未入队。'));
       return;
     }
     queue.add(draft, queue.items.length ? queue.anchor : session.run.anchorForQueue(state));
-    if (!clean) queue.paused = '原始文字已留在队列，请核对输入框后继续。';
+    if (!clean) queue.paused = tr('原始文字已留在队列，请核对输入框后继续。');
   }
 
   private steer(session: Session, draft: string | null): void {
@@ -298,10 +303,10 @@ export class SendingController {
     if (draft?.trim() || draft === null) {
       const button = actionButton(ctx.doc, 'steer');
       if (button) button.click();
-      else ctx.notify('官网当前没有明确的插话入口，草稿已保留。');
+      else ctx.notify(tr('官网当前没有明确的插话入口，草稿已保留。'));
     } else if (session.queue.items.length && !session.queue.attempt && !session.queue.editing) {
       session.queue.paused = '';
       void this.runner.send(session, 'steer');
-    } else ctx.notify('输入草稿或先加入一条待发消息。');
+    } else ctx.notify(tr('输入草稿或先加入一条待发消息。'));
   }
 }

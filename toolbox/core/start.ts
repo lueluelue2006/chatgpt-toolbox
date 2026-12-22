@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts';
 import { installMenus } from './menus.ts';
 import type { Feature } from './feature.ts';
 import { openStorage } from './gm.ts';
@@ -23,7 +24,7 @@ export function startToolbox(win: Window & typeof globalThis, features: readonly
       } catch (error) {
         // 有问题的视图不能在记录自身错误时再次触发同一个异常。
         listeners.delete(update);
-        journal.report('toolbox', '更新面板', errorText(error));
+        journal.report('toolbox', tr('更新面板'), errorText(error));
       }
     }
   };
@@ -32,10 +33,10 @@ export function startToolbox(win: Window & typeof globalThis, features: readonly
     journal.report('toolbox', area, errorText(error));
   const root = createScope(
     () => new win.AbortController(),
-    (error) => report('资源清理', error),
+    (error) => report(tr('资源清理'), error),
   );
   reserveModelKeys(win, root.signal);
-  const settings = createSettings(openStorage(win), (error) => report('设置监听', error));
+  const settings = createSettings(openStorage(win), (error) => report(tr('设置监听'), error));
   let announce: (message: string) => void = () => undefined;
   const host = createHost(features, {
     win,
@@ -45,7 +46,7 @@ export function startToolbox(win: Window & typeof globalThis, features: readonly
     changed,
     announce: (text) => announce(text),
   });
-  const version = typeof __TOOLBOX_VERSION__ === 'string' ? __TOOLBOX_VERSION__ : '开发';
+  const version = typeof __TOOLBOX_VERSION__ === 'string' ? __TOOLBOX_VERSION__ : tr('开发');
   const subscribe = (fn: () => void) => {
     listeners.add(fn);
     return () => {
@@ -57,7 +58,7 @@ export function startToolbox(win: Window & typeof globalThis, features: readonly
     ...host,
     ...journal,
     subscribe,
-    settings: scopedSettings(settings, root, (error) => report('设置编辑', error)),
+    settings: scopedSettings(settings, root, (error) => report(tr('设置编辑'), error)),
   };
   const panel = createPanel(win, api, root.signal);
   mountKeyboardPage(win, api, root.signal);
@@ -72,7 +73,7 @@ export function startToolbox(win: Window & typeof globalThis, features: readonly
   try {
     installMenus(features, api, root, panel.toggle);
   } catch (error) {
-    report('油猴菜单', error);
+    report(tr('油猴菜单'), error);
   }
   // 退入浏览器前进/后退缓存时页面会整体恢复，这种离开要保留功能实例。
   win.addEventListener(

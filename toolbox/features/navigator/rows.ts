@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Catalog } from './catalog.ts';
 import { daysLeft, pinTitle, type Pin } from './records.ts';
 
@@ -58,11 +59,11 @@ export function rowsFor(
   for (const pin of shown) {
     if (filters.all && group !== pin.target.conversation) {
       group = pin.target.conversation;
-      const title = pin.target.title || '已保存对话';
+      const title = pin.target.title || tr('已保存对话');
       rows.push({ id: 'group-' + group, kind: 'heading', title, hint: title });
     }
     const title = pinTitle(pin);
-    const hint = title + '\n' + daysLeft(pin, now) + ' 天后自动清理';
+    const hint = tr('{0}\n{1} 天后自动清理', title, daysLeft(pin, now));
     rows.push({ id: pin.id, kind: 'pin', title, hint });
   }
   return rows;

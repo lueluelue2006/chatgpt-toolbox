@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { NavRow } from './rows.ts';
 
 type Action = (row: NavRow, action: 'open' | 'remove') => void;
@@ -18,7 +19,7 @@ export class WindowedList {
     this.action = action;
     this.outer = doc.createElement('div');
     this.outer.className = 'nav-scroll';
-    this.outer.setAttribute('aria-label', '目录条目');
+    this.outer.setAttribute('aria-label', tr('目录条目'));
     this.outer.tabIndex = 0;
     this.inner = doc.createElement('div');
     this.inner.className = 'nav-space';
@@ -72,7 +73,7 @@ export class WindowedList {
     if (!this.rows.length) {
       const empty = this.doc.createElement('p');
       empty.className = 'empty';
-      empty.textContent = '此处暂无条目';
+      empty.textContent = tr('此处暂无条目');
       fragment.append(empty);
     }
     this.inner.replaceChildren(fragment);
@@ -108,8 +109,8 @@ export class WindowedList {
       remove.type = 'button';
       remove.className = 'remove';
       remove.textContent = '×';
-      remove.title = '移除图钉';
-      remove.setAttribute('aria-label', '移除图钉');
+      remove.title = tr('移除图钉');
+      remove.setAttribute('aria-label', tr('移除图钉'));
       remove.onclick = () => this.action(row, 'remove');
       el.append(remove);
     }

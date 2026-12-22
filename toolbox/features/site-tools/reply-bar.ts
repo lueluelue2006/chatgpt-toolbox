@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import type { Feature } from '../../core/feature.ts';
 import { REPLY_BAR_MORE, replySentAt } from '../../site/tools/reply-bar.ts';
 import { onElements, style } from './observe.ts';
@@ -27,8 +28,8 @@ export function replyTimeLabel(at: number, now: number, lang: string): string {
 
 const replyBar: Feature = {
   id: 'reply-bar',
-  name: '精简回复操作栏',
-  description: '回复下面只留复制和“…”，并直接显示回复时间。',
+  name: tr('精简回复操作栏'),
+  description: tr('回复下面只留复制和“…”，并直接显示回复时间。'),
   start(ctx) {
     const { doc, signal } = ctx;
     style(ctx, css);
